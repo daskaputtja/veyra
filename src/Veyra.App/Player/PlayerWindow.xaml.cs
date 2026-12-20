@@ -164,6 +164,10 @@ public sealed partial class PlayerWindow : Window
         _closing = true;
         _hideTimer.Stop();
         Diagnostics.Log("Player: closing");
+
+        // Cut this window loose from the video surface now, while it still exists, so that destroying the
+        // surface later cannot make Windows tear this (already closing) WinUI window down a second time.
+        _video.Release();
         try
         {
             await ViewModel.DisposeAsync();

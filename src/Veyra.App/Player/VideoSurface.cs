@@ -53,12 +53,40 @@ internal sealed partial class VideoSurface : IDisposable
     }
 
     /// <summary>Makes <paramref name="owned"/> an owned window of this surface (it then always stays above it).</summary>
-    public void Own(IntPtr owned) => SetWindowLongPtrW(owned, GwlpHwndParent, Handle);
+    public void Own(IntPtr owned)
+    {
+        SetWindowLongPtrW(owned, GwlpHwndParent, Handle);
+        _owned = owned;
+    }
+
+    private IntPtr _owned;
+
+    /// <summary>
+    /// Hides the surface and gives up ownership of the window it owns. Must happen before <see cref="Dispose"/>:
+    /// destroying an owner makes Windows destroy its owned windows, and tearing down a WinUI window that is
+    /// already closing crashes natively.
+    /// </summary>
+    public void Release()
+    {
+        if (Handle == IntPtr.Zero)
+        {
+            return;
+        }
+
+        if (_owned != IntPtr.Zero && IsWindow(_owned))
+        {
+            SetWindowLongPtrW(_owned, GwlpHwndParent, IntPtr.Zero);
+        }
+
+        _owned = IntPtr.Zero;
+        SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, SwpNoZOrder | SwpNoActivate | SwpNoMove | SwpNoSize | SwpHideWindow);
+    }
 
     public void Dispose()
     {
         if (Handle != IntPtr.Zero)
         {
+            Release();
             DestroyWindow(Handle);
             Handle = IntPtr.Zero;
         }
@@ -83,6 +111,8 @@ internal sealed partial class VideoSurface : IDisposable
     private const uint WsClipChildren = 0x02000000;
     private const uint WsExToolWindow = 0x00000080;
     private const uint WsExNoActivate = 0x08000000;
+    private const uint SwpNoSize = 0x0001;
+    private const uint SwpNoMove = 0x0002;
     private const uint SwpNoZOrder = 0x0004;
     private const uint SwpNoActivate = 0x0010;
     private const uint SwpShowWindow = 0x0040;
@@ -144,6 +174,10 @@ internal sealed partial class VideoSurface : IDisposable
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetWindowPos(IntPtr hwnd, IntPtr insertAfter, int x, int y, int cx, int cy, uint flags);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsWindow(IntPtr hwnd);
 
     [DllImport("user32.dll")]
     private static extern IntPtr SetWindowLongPtrW(IntPtr hwnd, int index, IntPtr value);
