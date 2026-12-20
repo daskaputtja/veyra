@@ -37,10 +37,18 @@ public static class RefreshRateMatcher
     public const double Tolerance = 0.0005;
 
     /// <summary>
+    /// Relative tolerance for the fallback "nearly a whole multiple": covers the 0.1% NTSC gap, so 23.976 fps
+    /// can use 120 Hz (one repeated frame every ~42 s) on monitors that offer no 119.88 Hz mode. Far better
+    /// than a rate like 180 Hz, which is 7.5 × 23.976 and judders on every pan.
+    /// </summary>
+    public const double NearTolerance = 0.0015;
+
+    /// <summary>
     /// Returns the mode to switch to, or <c>null</c> to leave the display alone: matching is off, the frame
     /// rate is unknown or implausible, the display is already at the preferred rate (with
     /// <see cref="RefreshRateMatching.HighestMultiple"/>, at any rate that fits), or no mode at the current
-    /// resolution fits. Only the refresh rate changes, never the resolution.
+    /// resolution fits. Exact multiples always win; only when there are none does a near multiple (within
+    /// <see cref="NearTolerance"/>) count. Only the refresh rate changes, never the resolution.
     /// </summary>
     public static DisplayMode? Choose(RefreshRateMatching matching, double? videoFps, DisplayMode current, IEnumerable<DisplayMode> available)
     {
@@ -51,30 +59,45 @@ public static class RefreshRateMatcher
             return null;
         }
 
-        // For monitors any fitting rate will do, so a rate that already fits is never worth a blank screen.
-        if (matching == RefreshRateMatching.HighestMultiple && Multiple(current.RefreshHz, fps) is not null)
-        {
-            return null;
-        }
+        List<DisplayMode> sameSize = available.Where(m => m.Width == current.Width && m.Height == current.Height).ToList();
+        return Pick(matching, fps, current, sameSize, Tolerance) is { } exact
+            ? (exact.Found ? exact.Mode : null)
+            : Pick(matching, fps, current, sameSize, NearTolerance)?.Mode;
+    }
 
-        var candidates = available
-            .Where(m => m.Width == current.Width && m.Height == current.Height)
-            .Select(m => (Mode: m, K: Multiple(m.RefreshHz, fps)))
+    /// <summary>
+    /// Picks among modes that fit within <paramref name="tolerance"/>. Returns null if none fits (so the caller may
+    /// try a looser tolerance), or a result whose mode is null when the display is already where it should be.
+    /// </summary>
+    private static (bool Found, DisplayMode? Mode)? Pick(RefreshRateMatching matching, double fps, DisplayMode current,
+        List<DisplayMode> modes, double tolerance)
+    {
+        var candidates = modes
+            .Select(m => (Mode: m, K: Multiple(m.RefreshHz, fps, tolerance)))
             .Where(c => c.K is not null)
             .ToList();
+        bool currentFits = Multiple(current.RefreshHz, fps, tolerance) is not null;
         if (candidates.Count == 0)
         {
-            return null;
+            return currentFits ? (false, null) : null;
+        }
+
+        // For monitors any fitting rate will do, so a rate that already fits is never worth a blank screen.
+        if (matching == RefreshRateMatching.HighestMultiple && currentFits)
+        {
+            return (false, null);
         }
 
         DisplayMode best = matching == RefreshRateMatching.ExactRate
             ? candidates.OrderBy(c => c.K).ThenByDescending(c => c.Mode.RefreshHz).First().Mode
             : candidates.OrderByDescending(c => c.Mode.RefreshHz).First().Mode;
-        return Math.Abs(best.RefreshHz - current.RefreshHz) <= current.RefreshHz * Tolerance ? null : best;
+        return Math.Abs(best.RefreshHz - current.RefreshHz) <= current.RefreshHz * Tolerance ? (false, null) : (true, best);
     }
 
-    /// <summary>The whole number <c>k</c> with <c>refresh ≈ k × fps</c>, or null.</summary>
-    public static int? Multiple(double refreshHz, double fps)
+    /// <summary>The whole number <c>k</c> with <c>refresh ≈ k × fps</c> (within <see cref="Tolerance"/>), or null.</summary>
+    public static int? Multiple(double refreshHz, double fps) => Multiple(refreshHz, fps, Tolerance);
+
+    private static int? Multiple(double refreshHz, double fps, double tolerance)
     {
         if (refreshHz <= 0 || fps <= 0)
         {
@@ -82,7 +105,7 @@ public static class RefreshRateMatcher
         }
 
         int k = (int)Math.Round(refreshHz / fps);
-        return k >= 1 && Math.Abs(refreshHz - (k * fps)) <= refreshHz * Tolerance ? k : null;
+        return k >= 1 && Math.Abs(refreshHz - (k * fps)) <= refreshHz * tolerance ? k : null;
     }
 }
 

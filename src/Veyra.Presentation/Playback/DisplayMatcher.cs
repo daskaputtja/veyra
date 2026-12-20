@@ -169,6 +169,17 @@ public sealed class DisplayMatcher
     {
         if (RefreshRateMatcher.Choose(mode, fps, status.Current, status.Modes) is not { } target)
         {
+            if (mode != RefreshRateMatching.Off)
+            {
+                // Say why nothing changed, with what the display offers, so a report from real hardware explains itself.
+                string offered = string.Join(", ", status.Modes
+                    .Where(m => m.Width == status.Current.Width && m.Height == status.Current.Height)
+                    .Select(m => m.RefreshHz).Distinct().Order()
+                    .Select(hz => hz.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)));
+                string rate = fps is { } f ? f.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + " fps" : "unknown frame rate";
+                _log($"Display: staying at {status.Current} for {rate} ({mode}); rates offered at this resolution: {offered}");
+            }
+
             return false;
         }
 
