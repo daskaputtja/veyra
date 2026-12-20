@@ -537,17 +537,67 @@ public sealed partial class PlayerWindow : Window
 
     private void OnSubtitlesClick(object sender, RoutedEventArgs e)
     {
-        MenuFlyout menu = BuildMenu(("Subtitles", ViewModel.SubtitleOptions, ViewModel.SelectSubtitleCommand));
+        var menu = new MenuFlyout { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.TopEdgeAlignedRight };
+        var groups = new Dictionary<string, MenuFlyoutSubItem>();
+        foreach (TrackOption option in ViewModel.SubtitleOptions)
+        {
+            var item = TrackItem(option, "Subtitles", ViewModel.SelectSubtitleCommand);
+            if (option.Group is null)
+            {
+                menu.Items.Add(item);
+                continue;
+            }
+
+            if (!groups.TryGetValue(option.Group, out MenuFlyoutSubItem? sub))
+            {
+                sub = new MenuFlyoutSubItem();
+                groups[option.Group] = sub;
+                menu.Items.Add(sub);
+            }
+
+            sub.Items.Add(item);
+        }
+
+        foreach ((string name, MenuFlyoutSubItem sub) in groups)
+        {
+            bool playing = ViewModel.SubtitleOptions.Any(o => o.Group == name && o.IsSelected);
+            sub.Text = $"{name} ({sub.Items.Count}){(playing ? "  ✓" : string.Empty)}";
+        }
+
         menu.Items.Add(new MenuFlyoutSeparator());
         SubtitleStyle style = ViewModel.SubtitleStyle;
-        menu.Items.Add(Choices("Size", SubtitleStyle.Sizes.Select(x => (x.Label, x.Percent == style.SizePercent,
-            (Action)(() => ViewModel.SetSubtitleStyle(ViewModel.SubtitleStyle with { SizePercent = x.Percent }))))));
-        menu.Items.Add(Choices("Colour", SubtitleStyle.Colors.Select(x => (x.Label, x.Color == style.Color,
-            (Action)(() => ViewModel.SetSubtitleStyle(ViewModel.SubtitleStyle with { Color = x.Color }))))));
-        menu.Items.Add(Choices("Background", SubtitleStyle.Backgrounds.Select(x => (x.Label, x.Value == style.Background,
-            (Action)(() => ViewModel.SetSubtitleStyle(ViewModel.SubtitleStyle with { Background = x.Value }))))));
+        SubtitleStyleSupport support = ViewModel.SubtitleStyleSupport;
+        if (support.Note is { } note)
+        {
+            menu.Items.Add(new MenuFlyoutItem { Text = note, IsEnabled = false });
+        }
+
+        MenuFlyoutSubItem size = Choices("Size", SubtitleStyle.Sizes.Select(x => (x.Label, x.Percent == style.SizePercent,
+            (Action)(() => ViewModel.SetSubtitleStyle(ViewModel.SubtitleStyle with { SizePercent = x.Percent })))));
+        MenuFlyoutSubItem colour = Choices("Colour", SubtitleStyle.Colors.Select(x => (x.Label, x.Color == style.Color,
+            (Action)(() => ViewModel.SetSubtitleStyle(ViewModel.SubtitleStyle with { Color = x.Color })))));
+        MenuFlyoutSubItem background = Choices("Background", SubtitleStyle.Backgrounds.Select(x => (x.Label, x.Value == style.Background,
+            (Action)(() => ViewModel.SetSubtitleStyle(ViewModel.SubtitleStyle with { Background = x.Value })))));
+        size.IsEnabled = support.Size;
+        colour.IsEnabled = support.Look;
+        background.IsEnabled = support.Look;
+        menu.Items.Add(size);
+        menu.Items.Add(colour);
+        menu.Items.Add(background);
         menu.Items.Add(SyncMenu("Sync", ViewModel.SubtitleOffset, ViewModel.AdjustSubtitleOffset, "Z", "X", "Shift+Z"));
         Show(menu, (FrameworkElement)sender);
+    }
+
+    private static RadioMenuFlyoutItem TrackItem(TrackOption option, string group, System.Windows.Input.ICommand command)
+    {
+        var item = new RadioMenuFlyoutItem
+        {
+            Text = option.Detail is null ? option.Label : $"{option.Label}    {option.Detail}",
+            IsChecked = option.IsSelected,
+            GroupName = group,
+        };
+        item.Click += (_, _) => command.Execute(option);
+        return item;
     }
 
     private void OnAudioClick(object sender, RoutedEventArgs e)
@@ -622,14 +672,7 @@ public sealed partial class PlayerWindow : Window
             var target = groups.Length > 1 ? (IList<MenuFlyoutItemBase>)sub.Items : menu.Items;
             foreach (TrackOption option in options)
             {
-                var item = new RadioMenuFlyoutItem
-                {
-                    Text = option.Detail is null ? option.Label : $"{option.Label}    {option.Detail}",
-                    IsChecked = option.IsSelected,
-                    GroupName = title,
-                };
-                item.Click += (_, _) => command.Execute(option);
-                target.Add(item);
+                target.Add(TrackItem(option, title, command));
             }
 
             if (groups.Length > 1)

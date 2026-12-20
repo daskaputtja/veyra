@@ -1,4 +1,5 @@
 using System.Globalization;
+using Veyra.Core.Playback;
 
 namespace Veyra.Presentation.Services;
 
@@ -80,5 +81,44 @@ public sealed record SubtitleStyle
         }
 
         return props;
+    }
+}
+
+/// <summary>
+/// Which subtitle style options can change the subtitles that are playing. Picture-based
+/// subtitles (PGS, VobSub, DVB) are drawn as images, so mpv can scale and move them but not
+/// recolour them; subtitles burned in by the server can't be changed at all.
+/// </summary>
+public sealed record SubtitleStyleSupport(bool Size, bool Look, string? Note)
+{
+    public static readonly SubtitleStyleSupport All = new(true, true, null);
+
+    /// <param name="mode">The plan's subtitle mode (<c>off</c>, <c>burn_in</c>, ...).</param>
+    /// <param name="track">The playing track, or null when subtitles are off.</param>
+    /// <param name="overrideStyled">Whether "Apply to styled subtitles" is on.</param>
+    public static SubtitleStyleSupport For(string? mode, SubtitleInventoryItemV3? track, bool overrideStyled)
+    {
+        if (mode == "off" || track is null)
+        {
+            return All;
+        }
+
+        if (mode == "burn_in" || track.Delivery == "burn_in_only")
+        {
+            return new(false, false, "Burned into the video by the server, so they can't be restyled");
+        }
+
+        string? format = SubtitleTrackText.FormatName(track.Codec);
+        if (SubtitleResolver.IsBitmapCodec(track.Codec))
+        {
+            return new(true, false, $"{format} subtitles are images, so colour and background are fixed");
+        }
+
+        if (!overrideStyled && track.Codec?.ToLowerInvariant() is "ass" or "ssa")
+        {
+            return new(true, false, "Styled subtitles keep their look (Settings: Apply to styled subtitles)");
+        }
+
+        return All;
     }
 }
