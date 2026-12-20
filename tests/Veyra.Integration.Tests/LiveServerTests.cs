@@ -84,6 +84,31 @@ public sealed class LiveServerTests(ITestOutputHelper output)
         HomeScreen libraryHome = await catalog.GetLibraryHomeAsync(movies.Id);
         output.WriteLine($"Library rows: {string.Join(", ", libraryHome.Rows.Select(r => r.Title))}");
 
+        var personal = new PersonalService(client, () => catalog.Widths);
+        await catalog.SetFavoriteAsync(second.ContentId, true);
+        await catalog.SetWatchlistAsync(second.ContentId, true);
+        Assert.Contains((await personal.GetFavoritesAsync()).Items, i => i.ContentId == second.ContentId);
+        Assert.Contains((await personal.GetWatchlistAsync()).Items, i => i.ContentId == second.ContentId);
+        await catalog.SetFavoriteAsync(second.ContentId, false);
+        await catalog.SetWatchlistAsync(second.ContentId, false);
+        output.WriteLine($"Personal collections: {(await personal.GetCollectionsAsync()).Count}");
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        Calendar calendar = await personal.GetCalendarAsync(today.AddDays(-14), today.AddDays(14), "all", "Europe/London");
+        output.WriteLine($"Calendar days: {calendar.Events.Count}");
+        NotificationListOutputBody inbox = await personal.GetNotificationsAsync();
+        output.WriteLine($"Notifications: {inbox.Items.Count}, unread {await personal.GetUnreadNotificationCountAsync()}, cutoff {inbox.ReadCutoff}");
+        if (inbox.ReadCutoff is { } cutoff)
+        {
+            await personal.MarkAllNotificationsReadAsync(cutoff);
+        }
+
+        FeatureStatus requests = await personal.GetRequestStatusAsync();
+        output.WriteLine($"Requests: enabled={requests.RequestsEnabled} state={requests.State}");
+        if (requests.IsAvailable)
+        {
+            output.WriteLine($"My requests: {(await personal.GetMyRequestsAsync()).Items.Count}");
+        }
+
         await auth.LogoutAsync();
         Assert.False(client.IsSignedIn);
     }

@@ -21,10 +21,16 @@ public sealed partial class ShellPage : Page
 
     public ShellViewModel ViewModel { get; }
 
+    private readonly DispatcherTimer _statusTimer = new() { Interval = TimeSpan.FromMinutes(2) };
+
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
         ViewModel.Load();
+        _ = ViewModel.RefreshStatusAsync();
+        _statusTimer.Tick += (_, _) => _ = ViewModel.RefreshStatusAsync();
+        _statusTimer.Start();
+        Unloaded += (_, _) => _statusTimer.Stop();
         BuildLibraryItems();
         Navigate(new HomeRoute());
     }
@@ -40,6 +46,13 @@ public sealed partial class ShellPage : Page
             SearchRoute s => (typeof(SearchPage), s.Query),
             SettingsRoute => (typeof(SettingsPage), null),
             ForYouRoute => (typeof(ForYouPage), null),
+            FavoritesRoute => (typeof(SavedListPage), "favorites"),
+            WatchlistRoute => (typeof(SavedListPage), "watchlist"),
+            MyCollectionsRoute => (typeof(MyCollectionsPage), null),
+            CalendarRoute => (typeof(CalendarPage), null),
+            NotificationsRoute => (typeof(NotificationsPage), null),
+            RequestsRoute r => (typeof(RequestsPage), r),
+            HistoryRoute h => (typeof(HistoryPage), h),
             CollectionRoute c => (typeof(CollectionPage), c),
             _ => (typeof(HomePage), null),
         };
@@ -118,6 +131,27 @@ public sealed partial class ShellPage : Page
             case "foryou":
                 Navigate(new ForYouRoute());
                 break;
+            case "requests":
+                Navigate(new RequestsRoute());
+                break;
+            case "calendar":
+                Navigate(new CalendarRoute());
+                break;
+            case "notifications":
+                Navigate(new NotificationsRoute());
+                break;
+            case "favorites":
+                Navigate(new FavoritesRoute());
+                break;
+            case "watchlist":
+                Navigate(new WatchlistRoute());
+                break;
+            case "collections":
+                Navigate(new MyCollectionsRoute());
+                break;
+            case "history":
+                Navigate(new HistoryRoute());
+                break;
             case "profile":
                 FlyoutBase.ShowAttachedFlyout(item);
                 break;
@@ -139,6 +173,12 @@ public sealed partial class ShellPage : Page
         string? tag = e.SourcePageType == typeof(HomePage) ? "home"
             : e.SourcePageType == typeof(SearchPage) ? "search"
             : e.SourcePageType == typeof(ForYouPage) ? "foryou"
+            : e.SourcePageType == typeof(RequestsPage) ? "requests"
+            : e.SourcePageType == typeof(CalendarPage) ? "calendar"
+            : e.SourcePageType == typeof(NotificationsPage) ? "notifications"
+            : e.SourcePageType == typeof(SavedListPage) ? (e.Parameter as string == "watchlist" ? "watchlist" : "favorites")
+            : e.SourcePageType == typeof(MyCollectionsPage) ? "collections"
+            : e.SourcePageType == typeof(HistoryPage) && e.Parameter is null ? "history"
             : e.SourcePageType == typeof(LibraryPage) ? "library:" + e.Parameter
             : null;
         if (e.SourcePageType == typeof(SettingsPage))

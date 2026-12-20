@@ -70,6 +70,12 @@ public sealed partial class MainWindow : Window, INavigator
 
     public void GoBack() => Shell?.GoBack();
 
+    /// <summary>Re-reads the page in view (after a card action changed its data).</summary>
+    public void RefreshCurrentPage() => Shell?.RefreshCurrent();
+
+    /// <summary>Re-reads the inbox badge and request availability.</summary>
+    public void RefreshStatus() => _ = Shell?.ViewModel.RefreshStatusAsync();
+
     private void OpenPlayer(PlayerRoute route)
     {
         _player?.Close();

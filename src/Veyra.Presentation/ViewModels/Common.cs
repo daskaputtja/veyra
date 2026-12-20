@@ -90,6 +90,91 @@ public sealed partial class MediaCard : ObservableObject
         IsPlayed = item.UserState?.Played == true;
         UnplayedCount = item.UserState?.UnplayedCount is > 0 and var n ? n : null;
         Initials = string.IsNullOrEmpty(Title) ? "?" : Title[..1].ToUpperInvariant();
+        (QualityBadges, FeatureBadges) = Badges(item.OverlaySummary);
+        Line2 = item.IsEpisode && item.SeasonNumber is { } season && item.EpisodeNumber is { } episode
+            ? $"Season {season} Episode {episode}" + (string.IsNullOrEmpty(item.Title) ? string.Empty : $" • {item.Title}")
+            : item.Year?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
+        Line3 = item.ItemSource == "next_up" ? "Next Episode"
+            : HasProgress && item.DurationSeconds is { } duration ? Format.Remaining(item.PositionSeconds ?? 0, duration)
+            : string.Empty;
+    }
+
+    /// <summary>Top-left badges: "4K DV", "ATMOS", "5.1".</summary>
+    public IReadOnlyList<string> QualityBadges { get; }
+
+    /// <summary>Bottom-right badges: "MULTI-AUDIO", "CC".</summary>
+    public IReadOnlyList<string> FeatureBadges { get; }
+
+    public bool HasQualityBadges => QualityBadges.Count > 0;
+
+    public bool HasFeatureBadges => FeatureBadges.Count > 0;
+
+    /// <summary>"Season 2 Episode 9 • The Safeguard", or the year.</summary>
+    public string Line2 { get; }
+
+    /// <summary>"42 min left", "Next Episode", or empty.</summary>
+    public string Line3 { get; }
+
+    public bool HasLine3 => Line3.Length > 0;
+
+    /// <summary>On Continue Watching / Next Up, where it can be dismissed.</summary>
+    public bool IsResumable => Item.ItemSource is "in_progress" or "next_up";
+
+    public static (IReadOnlyList<string> Quality, IReadOnlyList<string> Features) Badges(CatalogItemOverlay? o)
+    {
+        if (o is null)
+        {
+            return ([], []);
+        }
+
+        var quality = new List<string>();
+        string? resolution = (o.Resolution ?? string.Empty).Trim().ToLowerInvariant() switch
+        {
+            "" => null,
+            "2160p" or "4k" or "uhd" => "4K",
+            "4320p" or "8k" => "8K",
+            "1080p" or "1080i" => "1080P",
+            "720p" => "720P",
+            "576p" or "480p" or "576i" or "480i" or "sd" => "SD",
+            var other => other.ToUpperInvariant(),
+        };
+        string? hdr = (o.Hdr ?? string.Empty).Trim().ToLowerInvariant() switch
+        {
+            "" or "sdr" or "false" => null,
+            "dv" or "dolby_vision" or "dolby vision" or "dovi" => "DV",
+            "hdr10+" or "hdr10plus" or "hdr10_plus" => "HDR10+",
+            "hdr10" or "hdr" or "true" => "HDR",
+            "hlg" => "HLG",
+            var other => other.ToUpperInvariant(),
+        };
+        string first = string.Join(" ", new[] { resolution, hdr }.Where(x => x is not null));
+        if (first.Length > 0)
+        {
+            quality.Add(first);
+        }
+
+        if (!string.IsNullOrWhiteSpace(o.Audio))
+        {
+            quality.Add(o.Audio.Trim().ToUpperInvariant());
+        }
+
+        if (!string.IsNullOrWhiteSpace(o.AudioChannels))
+        {
+            quality.Add(o.AudioChannels.Trim().ToUpperInvariant());
+        }
+
+        var features = new List<string>();
+        if (o.MultiAudio == true)
+        {
+            features.Add("MULTI-AUDIO");
+        }
+
+        if (o.MultiSub == true)
+        {
+            features.Add("CC");
+        }
+
+        return (quality, features);
     }
 
     public CatalogItem Item { get; }
@@ -160,21 +245,44 @@ public sealed class MediaRow(string id, string title, IReadOnlyList<MediaCard> c
 }
 
 /// <summary>A collection tile (poster, title, count).</summary>
-public sealed class CollectionCard(LibraryCollectionCard card, string? libraryId, AppSession session)
+public sealed class CollectionCard
 {
-    public string Id { get; } = card.Id;
+    public CollectionCard(LibraryCollectionCard card, string? libraryId, AppSession session)
+        : this(card.Id, card.Title, card.ItemCount, session.Image(card.PosterUrl), libraryId, personal: false)
+    {
+    }
 
-    public string Title { get; } = card.Title;
+    public CollectionCard(PersonalCollection collection, AppSession session)
+        : this(collection.Id, collection.Name, collection.ItemCount, session.Image(collection.PosterUrl), null, personal: true)
+    {
+    }
 
-    public string? LibraryId { get; } = libraryId;
+    private CollectionCard(string id, string title, int count, Uri? image, string? libraryId, bool personal)
+    {
+        Id = id;
+        Title = title;
+        Image = image;
+        LibraryId = libraryId;
+        IsPersonal = personal;
+        CountLabel = count == 1 ? "1 title" : $"{count} titles";
+        Initials = string.IsNullOrEmpty(title) ? "?" : title[..1].ToUpperInvariant();
+    }
 
-    public Uri? Image { get; } = session.Image(card.PosterUrl);
+    public string Id { get; }
+
+    public string Title { get; }
+
+    public string? LibraryId { get; }
+
+    public bool IsPersonal { get; }
+
+    public Uri? Image { get; }
 
     public bool HasImage => Image is not null;
 
-    public string CountLabel { get; } = card.ItemCount == 1 ? "1 title" : $"{card.ItemCount} titles";
+    public string CountLabel { get; }
 
-    public string Initials { get; } = string.IsNullOrEmpty(card.Title) ? "?" : card.Title[..1].ToUpperInvariant();
+    public string Initials { get; }
 }
 
 /// <summary>A titled group of collection tiles.</summary>

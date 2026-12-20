@@ -43,7 +43,21 @@ public sealed record SettingsRoute : Route;
 
 public sealed record ForYouRoute : Route;
 
-public sealed record CollectionRoute(string CollectionId, string? LibraryId, string Title) : Route;
+public sealed record CollectionRoute(string CollectionId, string? LibraryId, string Title, bool Personal = false) : Route;
+
+public sealed record FavoritesRoute : Route;
+
+public sealed record WatchlistRoute : Route;
+
+public sealed record MyCollectionsRoute : Route;
+
+public sealed record CalendarRoute : Route;
+
+public sealed record NotificationsRoute : Route;
+
+public sealed record RequestsRoute(string? Query = null) : Route;
+
+public sealed record HistoryRoute(string? ContentId = null, string? Title = null) : Route;
 
 public sealed record PlayerRoute(PlayRequest Request) : Route;
 

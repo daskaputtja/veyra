@@ -230,9 +230,14 @@ public sealed class CatalogService(SiloClient client)
 
     /// <summary>One page of a server collection's titles.</summary>
     public Task<CatalogBrowsePage> GetCollectionItemsAsync(string collectionId, string? libraryId, string? cursor = null,
-        CancellationToken cancellationToken = default) =>
-        BrowseAsync(new CatalogQuery { Source = "library_collection", CollectionId = collectionId, LibraryId = libraryId, PageSize = 60 },
-            cursor, cancellationToken);
+        bool personal = false, CancellationToken cancellationToken = default) =>
+        BrowseAsync(new CatalogQuery
+        {
+            Source = personal ? "user_collection" : "library_collection",
+            CollectionId = collectionId,
+            LibraryId = libraryId,
+            PageSize = 60,
+        }, cursor, cancellationToken);
 
     public Task SetPlayedAsync(string contentId, bool played, CancellationToken cancellationToken = default) =>
         Write(played ? HttpMethod.Post : HttpMethod.Delete, $"/api/v2/watched/{Esc(contentId)}", null, cancellationToken);

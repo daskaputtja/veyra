@@ -30,9 +30,49 @@
                     <FontIcon Glyph="&#xE734;" />
                 </NavigationViewItem.Icon>
             </NavigationViewItem>
+            <NavigationViewItem Content="Requests" Tag="requests" Visibility="{x:Bind app:Ui.Visible(ViewModel.RequestsAvailable), Mode=OneWay}">
+                <NavigationViewItem.Icon>
+                    <FontIcon Glyph="&#xE724;" />
+                </NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <NavigationViewItem Content="Calendar" Tag="calendar">
+                <NavigationViewItem.Icon>
+                    <FontIcon Glyph="&#xE787;" />
+                </NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <NavigationViewItem Content="Notifications" Tag="notifications">
+                <NavigationViewItem.Icon>
+                    <FontIcon Glyph="&#xEA8F;" />
+                </NavigationViewItem.Icon>
+                <NavigationViewItem.InfoBadge>
+                    <InfoBadge Value="{x:Bind ViewModel.UnreadNotifications, Mode=OneWay}" MaxValue="99"
+                               Visibility="{x:Bind app:Ui.Visible(ViewModel.HasUnread), Mode=OneWay}" />
+                </NavigationViewItem.InfoBadge>
+            </NavigationViewItem>
             <NavigationViewItem Content="Search" Tag="search">
                 <NavigationViewItem.Icon>
                     <FontIcon Glyph="&#xE721;" />
+                </NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <NavigationViewItemHeader Content="YOUR STUFF" />
+            <NavigationViewItem Content="Favorites" Tag="favorites">
+                <NavigationViewItem.Icon>
+                    <FontIcon Glyph="&#xEB51;" />
+                </NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <NavigationViewItem Content="Watchlist" Tag="watchlist">
+                <NavigationViewItem.Icon>
+                    <FontIcon Glyph="&#xE8FD;" />
+                </NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <NavigationViewItem Content="Collections" Tag="collections">
+                <NavigationViewItem.Icon>
+                    <FontIcon Glyph="&#xE8B7;" />
+                </NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <NavigationViewItem Content="History" Tag="history">
+                <NavigationViewItem.Icon>
+                    <FontIcon Glyph="&#xE81C;" />
                 </NavigationViewItem.Icon>
             </NavigationViewItem>
         </NavigationView.MenuItems>

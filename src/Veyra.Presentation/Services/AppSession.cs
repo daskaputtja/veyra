@@ -43,6 +43,8 @@ public sealed class AppSession : IDisposable
 
     public PlaybackApi Playback { get; private set; } = null!;
 
+    public PersonalService Personal { get; private set; } = null!;
+
     public Account? Account { get; private set; }
 
     public Profile? Profile { get; private set; }
@@ -242,6 +244,7 @@ public sealed class AppSession : IDisposable
         Auth = new AuthService(_client);
         Catalog = new CatalogService(_client);
         Playback = new PlaybackApi(_client);
+        Personal = new PersonalService(_client, () => Catalog.Widths);
     }
 
     private void Unbind()

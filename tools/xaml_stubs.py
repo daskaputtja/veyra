@@ -35,11 +35,17 @@ def main(src: str, out: str) -> None:
         uri, tag = re.match(r"\{(.*)\}(.*)", root.tag).groups()
         base = f"{ns_for(tag, uri)}.{tag}"
         fields = []
-        for el in root.iter():
+        # Names inside templates belong to each template instance; the XAML compiler makes no fields for them.
+        def walk(el, in_template):
+            tag = re.match(r"\{(.*)\}(.*)", el.tag).group(2)
+            in_template = in_template or tag in ("DataTemplate", "ControlTemplate", "ItemsPanelTemplate")
             n = el.get(f"{{{XAML}}}Name")
-            if n:
+            if n and not in_template:
                 u, t = re.match(r"\{(.*)\}(.*)", el.tag).groups()
                 fields.append(f"    internal global::{ns_for(t, u)}.{t} {n} = null!;")
+            for child in el:
+                walk(child, in_template)
+        walk(root, False)
         has_bind = "x:Bind" in f.read_text()
         body = "\n".join(fields)
         bindings = "    private readonly __Bindings Bindings = new();\n    private sealed class __Bindings { public void Update() { } }\n" if has_bind and tag in ("Page", "Window", "UserControl") else ""

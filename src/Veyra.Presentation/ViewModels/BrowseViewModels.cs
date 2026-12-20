@@ -46,6 +46,38 @@ public sealed partial class ShellViewModel(AppSession session, INavigator naviga
 
     public bool IsAdmin => session.Account?.IsAdmin == true;
 
+    [ObservableProperty]
+    public partial int UnreadNotifications { get; set; }
+
+    public bool HasUnread => UnreadNotifications > 0;
+
+    partial void OnUnreadNotificationsChanged(int value) => OnPropertyChanged(nameof(HasUnread));
+
+    [ObservableProperty]
+    public partial bool RequestsAvailable { get; set; }
+
+    /// <summary>Refreshes the inbox badge and whether the server offers requests.</summary>
+    public async Task RefreshStatusAsync()
+    {
+        try
+        {
+            UnreadNotifications = await session.Personal.GetUnreadNotificationCountAsync();
+        }
+        catch (Veyra.Core.Http.SiloApiException)
+        {
+            UnreadNotifications = 0;
+        }
+
+        try
+        {
+            RequestsAvailable = (await session.Personal.GetRequestStatusAsync()).IsAvailable;
+        }
+        catch (Veyra.Core.Http.SiloApiException)
+        {
+            RequestsAvailable = false;
+        }
+    }
+
     public Uri? WebAdminUri => session.HasServer ? new Uri(session.Client.BaseUri, "admin") : null;
 
     public void Load()
@@ -259,7 +291,7 @@ public sealed partial class LibraryViewModel(AppSession session, INavigator navi
     {
         if (card is not null)
         {
-            navigator.Navigate(new CollectionRoute(card.Id, card.LibraryId, card.Title));
+            navigator.Navigate(new CollectionRoute(card.Id, card.LibraryId, card.Title, card.IsPersonal));
         }
     }
 
@@ -488,7 +520,7 @@ public sealed partial class CollectionViewModel(AppSession session, INavigator n
 
         await RunAsync(async () =>
         {
-            CatalogBrowsePage page = await session.Catalog.GetCollectionItemsAsync(_route.CollectionId, _route.LibraryId, _cursor);
+            CatalogBrowsePage page = await session.Catalog.GetCollectionItemsAsync(_route.CollectionId, _route.LibraryId, _cursor, _route.Personal);
             foreach (CatalogItem item in page.Items)
             {
                 Items.Add(new MediaCard(item, session));
