@@ -61,7 +61,7 @@ public sealed partial class ShellViewModel(AppSession session, INavigator naviga
     {
         try
         {
-            UnreadNotifications = await session.Personal.GetUnreadNotificationCountAsync();
+            UnreadNotifications = Math.Min(99, await session.Personal.GetUnreadNotificationCountAsync());
         }
         catch (Veyra.Core.Http.SiloApiException)
         {

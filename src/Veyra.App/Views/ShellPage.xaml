@@ -45,7 +45,7 @@
                     <FontIcon Glyph="&#xEA8F;" />
                 </NavigationViewItem.Icon>
                 <NavigationViewItem.InfoBadge>
-                    <InfoBadge Value="{x:Bind ViewModel.UnreadNotifications, Mode=OneWay}" MaxValue="99"
+                    <InfoBadge Value="{x:Bind ViewModel.UnreadNotifications, Mode=OneWay}"
                                Visibility="{x:Bind app:Ui.Visible(ViewModel.HasUnread), Mode=OneWay}" />
                 </NavigationViewItem.InfoBadge>
             </NavigationViewItem>
