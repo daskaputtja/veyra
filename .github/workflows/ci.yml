@@ -24,7 +24,9 @@ jobs:
         with:
           repository: Silo-Server/silo-server
           path: silo-server
-          sparse-checkout: contracts/playback
+          sparse-checkout: |
+            contracts/playback
+            contracts/api
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
@@ -72,6 +74,7 @@ jobs:
             if (-not (Test-Path "artifacts/Veyra/$f")) { throw "Missing $f in the published app." }
           }
           Get-ChildItem artifacts/Veyra | Measure-Object -Property Length -Sum | ForEach-Object { "Published size: {0:N0} MB" -f ($_.Sum / 1MB) }
+          "Largest files:"; Get-ChildItem artifacts/Veyra -Recurse -File | Sort-Object Length -Descending | Select-Object -First 12 | ForEach-Object { "  {0,8:N1} MB  {1}" -f ($_.Length / 1MB), $_.FullName.Substring((Resolve-Path artifacts/Veyra).Path.Length) }
           "Resource files:"; Get-ChildItem artifacts/Veyra -Recurse -Include *.pri,*.xbf | ForEach-Object { "  " + $_.FullName.Substring((Resolve-Path artifacts/Veyra).Path.Length) }
           if (-not (Test-Path artifacts/Veyra/resources.pri) -and -not (Test-Path artifacts/Veyra/Veyra.pri)) { throw "The app's resources.pri (compiled XAML) is missing." }
       - name: Launch smoke test
