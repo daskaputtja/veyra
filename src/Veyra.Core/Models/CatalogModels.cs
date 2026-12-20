@@ -503,6 +503,9 @@ public sealed record LibraryCollectionUngrouped
     public IReadOnlyList<LibraryCollectionCard> Collections { get; init => field = value ?? []; } = [];
 }
 
+/// <summary>The parts of a full curated collection that the tab's cards don't carry.</summary>
+public sealed record CuratedCollectionStamp(string Id, DateTimeOffset? CreatedAt);
+
 /// <summary><c>GET /api/v2/library/{id}/collections</c>.</summary>
 public sealed record LibraryCollectionTab
 {
@@ -511,6 +514,9 @@ public sealed record LibraryCollectionTab
     public IReadOnlyList<LibraryCollectionGroup> Groups { get; init => field = value ?? []; } = [];
 
     public LibraryCollectionUngrouped? Ungrouped { get; init; }
+
+    /// <summary>Every visible curated collection in full; Veyra reads only what the cards lack (when each was added).</summary>
+    public IReadOnlyList<CuratedCollectionStamp> Collections { get; init => field = value ?? []; } = [];
 
     /// <summary>Groups in display order, with the ungrouped collections at their sort position.</summary>
     public IReadOnlyList<(string? Name, IReadOnlyList<LibraryCollectionCard> Cards)> Ordered()

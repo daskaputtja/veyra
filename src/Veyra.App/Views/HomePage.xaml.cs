@@ -70,8 +70,8 @@ public sealed partial class HomePage : Page, IRefreshable
 
     private void OnCardClick(object sender, ItemClickEventArgs e) => ViewModel.OpenCommand.Execute(e.ClickedItem as MediaCard);
 
-    /// <summary>Continue Watching cards resume straight away, as in Silo's apps.</summary>
-    private void OnLandscapeCardClick(object sender, ItemClickEventArgs e) => ViewModel.PlayCommand.Execute(e.ClickedItem as MediaCard);
+    /// <summary>Continue Watching cards open the title (the series, for an episode); the hover play button resumes.</summary>
+    private void OnLandscapeCardClick(object sender, ItemClickEventArgs e) => ViewModel.OpenTitleCommand.Execute(e.ClickedItem as MediaCard);
 
     private void OnContinueContextRequested(UIElement sender, ContextRequestedEventArgs args)
     {

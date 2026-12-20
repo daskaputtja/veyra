@@ -36,6 +36,10 @@
             <ComboBox Grid.Column="3" VerticalAlignment="Center" MinWidth="170" DisplayMemberPath="Label"
                       ItemsSource="{x:Bind ViewModel.SortOptions}" SelectedItem="{x:Bind ViewModel.Sort, Mode=TwoWay}"
                       Visibility="{x:Bind app:Ui.Visible(ViewModel.IsLibraryTab), Mode=OneWay}" />
+            <ComboBox Grid.Column="3" VerticalAlignment="Center" MinWidth="170" DisplayMemberPath="Label"
+                      AutomationProperties.Name="Sort collections"
+                      ItemsSource="{x:Bind ViewModel.CollectionSortOptions}" SelectedItem="{x:Bind ViewModel.CollectionSortChoice, Mode=TwoWay}"
+                      Visibility="{x:Bind app:Ui.Visible(ViewModel.IsCollectionsTab), Mode=OneWay}" />
             <Button Grid.Column="4" VerticalAlignment="Center" Width="40" Height="32" Padding="0"
                     Command="{x:Bind ViewModel.ToggleSortDirectionCommand}" ToolTipService.ToolTip="Reverse order"
                     Visibility="{x:Bind app:Ui.Visible(ViewModel.IsLibraryTab), Mode=OneWay}">

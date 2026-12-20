@@ -181,6 +181,9 @@ public sealed partial class MediaCard : ObservableObject
 
     public string ContentId => Item.ContentId;
 
+    /// <summary>The page a click opens: the series for an episode, otherwise the title itself.</summary>
+    public string TitleId => string.IsNullOrEmpty(Item.SeriesId) ? Item.ContentId : Item.SeriesId;
+
     public string Title { get; }
 
     public string Subtitle { get; }

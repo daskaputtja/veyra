@@ -164,6 +164,16 @@ public sealed partial class HomeViewModel(AppSession session, INavigator navigat
         }
     }
 
+    /// <summary>Opens the title a Continue Watching card belongs to (the series, for an episode).</summary>
+    [RelayCommand]
+    private void OpenTitle(MediaCard? card)
+    {
+        if (card is not null)
+        {
+            navigator.Navigate(new DetailRoute(card.TitleId, _libraryId));
+        }
+    }
+
     [RelayCommand]
     private void Play(MediaCard? card)
     {
@@ -194,6 +204,8 @@ public sealed partial class HomeViewModel(AppSession session, INavigator navigat
 
 /// <summary>A sort option offered by library grids.</summary>
 public sealed record SortOption(string Field, string Label, bool DefaultDescending);
+
+public sealed record CollectionSortOption(CollectionSortMode Mode, string Label);
 
 /// <summary>A library grid with infinite scrolling, sort, genre and A-Z filters.</summary>
 public sealed partial class LibraryViewModel(AppSession session, INavigator navigator) : ViewModelBase
@@ -269,14 +281,8 @@ public sealed partial class LibraryViewModel(AppSession session, INavigator navi
                 _collectionsLoaded = true;
                 await RunAsync(async () =>
                 {
-                    LibraryCollectionTab tab = await session.Catalog.GetLibraryCollectionsAsync(Library.Id);
-                    CollectionGroups.Clear();
-                    foreach ((string? name, IReadOnlyList<LibraryCollectionCard> cards) in tab.Ordered())
-                    {
-                        CollectionGroups.Add(new CollectionGroup(name, cards.Select(c => new CollectionCard(c, Library.Id, session)).ToList()));
-                    }
-
-                    HasNoCollections = CollectionGroups.Count == 0;
+                    _collectionsTab = await session.Catalog.GetLibraryCollectionsAsync(Library.Id);
+                    ShowCollections();
                 });
                 break;
             case "library" when !_gridLoaded:
@@ -284,6 +290,53 @@ public sealed partial class LibraryViewModel(AppSession session, INavigator navi
                 await ReloadAsync();
                 break;
         }
+    }
+
+    private LibraryCollectionTab? _collectionsTab;
+
+    public IReadOnlyList<CollectionSortOption> CollectionSortOptions { get; } =
+        CollectionSort.Options.Select(o => new CollectionSortOption(o.Mode, o.Label)).ToList();
+
+    [ObservableProperty]
+    public partial CollectionSortOption? CollectionSortChoice { get; set; }
+
+    partial void OnCollectionSortChoiceChanged(CollectionSortOption? value)
+    {
+        if (value is null)
+        {
+            return;
+        }
+
+        if (session.Preferences.CollectionSort != value.Mode.ToString())
+        {
+            session.SavePreferences(session.Preferences with { CollectionSort = value.Mode.ToString() });
+        }
+
+        ShowCollections();
+    }
+
+    /// <summary>Rebuilds the Collections tab from the loaded response in the chosen order, within each admin group.</summary>
+    private void ShowCollections()
+    {
+        if (_collectionsTab is not { } tab || Library is null)
+        {
+            return;
+        }
+
+        CollectionSortMode mode = CollectionSortChoice?.Mode ?? CollectionSortMode.Server;
+        Dictionary<string, DateTimeOffset> addedAt = tab.Collections
+            .Where(c => c.CreatedAt is not null)
+            .GroupBy(c => c.Id, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.First().CreatedAt!.Value, StringComparer.Ordinal);
+
+        CollectionGroups.Clear();
+        foreach ((string? name, IReadOnlyList<LibraryCollectionCard> cards) in tab.Ordered())
+        {
+            IReadOnlyList<LibraryCollectionCard> sorted = CollectionSort.Apply(cards, mode, addedAt);
+            CollectionGroups.Add(new CollectionGroup(name, sorted.Select(c => new CollectionCard(c, Library.Id, session)).ToList()));
+        }
+
+        HasNoCollections = CollectionGroups.Count == 0;
     }
 
     [RelayCommand]
@@ -336,6 +389,9 @@ public sealed partial class LibraryViewModel(AppSession session, INavigator navi
         Library = session.Libraries.FirstOrDefault(l => l.Id == libraryId);
         _recommendedLoaded = _collectionsLoaded = _gridLoaded = false;
         _sortReady = false;
+        _collectionsTab = null;
+        CollectionSortMode savedCollectionSort = CollectionSort.Parse(session.Preferences.CollectionSort);
+        CollectionSortChoice ??= CollectionSortOptions.First(o => o.Mode == savedCollectionSort);
         Sort ??= SortOptions[0];
         _sortReady = true;
         Genres.Clear();

@@ -1,7 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
-using Veyra.Core.Playback;
 using Veyra.Presentation.Services;
 using Veyra.Presentation.ViewModels;
 
@@ -24,15 +23,12 @@ public sealed partial class CardTemplates : ResourceDictionary
         }
     }
 
-    /// <summary>Continue Watching cards resume straight away.</summary>
+    /// <summary>Continue Watching cards open the title (the series, for an episode); the hover play button resumes.</summary>
     private void OnRowLandscapeClick(object sender, ItemClickEventArgs e)
     {
         if (e.ClickedItem is MediaCard card)
         {
-            App.MainWindow.Navigate(new PlayerRoute(new PlayRequest(card.Item.PlayContentId ?? card.ContentId)
-            {
-                BandwidthCapKbps = App.Session.Preferences.MaxBitrateKbps,
-            }));
+            App.MainWindow.Navigate(new DetailRoute(card.TitleId));
         }
     }
 

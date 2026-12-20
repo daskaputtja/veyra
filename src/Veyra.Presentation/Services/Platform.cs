@@ -111,4 +111,7 @@ public sealed record LocalPreferences
 
     /// <summary>Check for and download updates in the background.</summary>
     public bool AutoUpdate { get; init; } = true;
+
+    /// <summary>How library Collections tabs are ordered (a <see cref="Veyra.Core.Catalog.CollectionSortMode"/> name).</summary>
+    public string CollectionSort { get; init; } = nameof(Veyra.Core.Catalog.CollectionSortMode.Server);
 }
