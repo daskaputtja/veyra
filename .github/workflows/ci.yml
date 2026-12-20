@@ -73,6 +73,7 @@ jobs:
           }
           Get-ChildItem artifacts/Veyra | Measure-Object -Property Length -Sum | ForEach-Object { "Published size: {0:N0} MB" -f ($_.Sum / 1MB) }
           "Resource files:"; Get-ChildItem artifacts/Veyra -Recurse -Include *.pri,*.xbf | ForEach-Object { "  " + $_.FullName.Substring((Resolve-Path artifacts/Veyra).Path.Length) }
+          if (-not (Test-Path artifacts/Veyra/resources.pri) -and -not (Test-Path artifacts/Veyra/Veyra.pri)) { throw "The app's resources.pri (compiled XAML) is missing." }
       - name: Launch smoke test
         shell: pwsh
         run: ./scripts/smoke-test.ps1 -AppDir artifacts/Veyra -OutDir artifacts/smoke

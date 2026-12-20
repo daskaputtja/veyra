@@ -33,3 +33,4 @@ Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $started }
   Where-Object { $_.Message -match 'Veyra' -or $_.ProviderName -in '.NET Runtime', 'Application Error', 'Windows Error Reporting' } |
   ForEach-Object { "[$($_.ProviderName)] $($_.Message)" } | Tee-Object -FilePath (Join-Path $OutDir 'events.txt')
 if (-not $alive) { throw "Veyra exited during start-up." }
+if ((Test-Path $log) -and (Select-String -Path $log -Pattern 'FATAL|Unhandled' -Quiet)) { throw "Veyra reported an error during start-up (see veyra.log above)." }

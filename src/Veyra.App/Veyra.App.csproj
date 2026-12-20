@@ -13,6 +13,8 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <!-- Unpackaged, self-contained: runs from a folder with no installer prerequisites. -->
     <WindowsPackageType>None</WindowsPackageType>
+    <!-- Generates the app's resources.pri (compiled XAML); unpackaged WinUI apps fail to load pages without it. -->
+    <EnableMsixTooling>true</EnableMsixTooling>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <SelfContained>true</SelfContained>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
