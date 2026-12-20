@@ -36,10 +36,9 @@
   <ItemGroup Condition="'$(VeyraBuild)' != ''">
     <AssemblyMetadata Include="VeyraBuild" Value="$(VeyraBuild)" />
   </ItemGroup>
-  <!-- Release builds get the update feed and its read-only token from CI secrets; never committed. -->
+  <!-- Release builds get the update feed (this public repository) from CI. -->
   <ItemGroup Condition="'$(VeyraUpdateRepo)' != ''">
     <AssemblyMetadata Include="VeyraUpdateRepo" Value="$(VeyraUpdateRepo)" />
-    <AssemblyMetadata Include="VeyraUpdateToken" Value="$(VeyraUpdateToken)" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="Assets\**" CopyToOutputDirectory="PreserveNewest" />

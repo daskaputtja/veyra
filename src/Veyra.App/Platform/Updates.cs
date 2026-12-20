@@ -18,7 +18,7 @@ public enum UpdateState
 
 /// <summary>
 /// Checks GitHub Releases for a newer Veyra, downloads it in the background and applies it on restart
-/// (Velopack). The repository and its read-only token are stamped into release builds by CI.
+/// (Velopack). The repository is stamped into release builds by CI; it is public, so no token is needed.
 /// </summary>
 public sealed class Updates
 {
@@ -28,7 +28,6 @@ public sealed class Updates
     public Updates()
     {
         string? repo = Metadata("VeyraUpdateRepo");
-        string? token = Metadata("VeyraUpdateToken");
         if (string.IsNullOrEmpty(repo))
         {
             return;
@@ -36,7 +35,7 @@ public sealed class Updates
 
         try
         {
-            var manager = new UpdateManager(new GithubSource(repo, string.IsNullOrEmpty(token) ? null : token, prerelease: false));
+            var manager = new UpdateManager(new GithubSource(repo, null, prerelease: false));
             _manager = manager.IsInstalled ? manager : null;
         }
 #pragma warning disable CA1031 // An updater problem must never stop the app.

@@ -6,3 +6,17 @@ artifacts/
 TestResults/
 src/Veyra.App/native/
 docs/preview/
+
+# Editors and OS clutter
+.vscode/
+.idea/
+*.suo
+*.DotSettings.user
+.DS_Store
+Thumbs.db
+
+# Local secrets and logs: never commit these
+.env
+.env.*
+*.pfx
+*.log

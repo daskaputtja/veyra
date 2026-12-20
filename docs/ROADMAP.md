@@ -3,6 +3,25 @@
 Feature inventory taken from Silo's Android `FEATURES.md` and the Apple app. Milestones are ordered by what
 matters most for watching films and series on a Windows PC.
 
+## Current status
+
+Milestone 1 (the core watch loop) is in progress. The milestones below are the full parity plan
+against Silo's Apple and Android apps.
+
+| Area | State |
+|---|---|
+| Server connection (address probing, Jellyfin-port detection, setup detection) | Working, tested against a live Silo server |
+| Sign-in: password, device code ("sign in with your phone"), token refresh | Working, tested |
+| Household profiles, PIN-protected profiles | Working, tested |
+| Home (server-defined rows, hero), library grids (sort, genre, A–Z, infinite scroll) | Working, tested at API level |
+| Detail pages: movies, series, seasons, episodes, cast, versions, More like this | Working, tested at API level |
+| Search (titles and people), person pages | Working, tested at API level |
+| Favourites, watchlist, watched, Continue Watching dismissals | Working, tested |
+| Playback: direct play / remux / transcode, resume, progress, stop | Working, tested end to end with libmpv |
+| Audio and subtitle switching, quality, seek re-anchoring, failure recovery | Working, tested end to end |
+| Skip intro/credits, Up Next with countdown, trickplay previews, chapters | Implemented, unit tested |
+| Windows UI (WinUI 3) | Built by CI on Windows; needs hands-on testing |
+
 ## Milestone 1: core watch loop (in progress)
 
 - [x] Server connection, address probing, setup detection
