@@ -29,8 +29,10 @@ public sealed partial class PlayerWindow : Window
     private bool _closing;
     private string? _previewSheet;
 
-    public PlayerWindow(PlayRequest request, MainWindow owner)
+    public PlayerWindow(PlayerRoute route, MainWindow owner)
     {
+        ArgumentNullException.ThrowIfNull(route);
+        PlayRequest request = route.Request;
         ArgumentNullException.ThrowIfNull(owner);
         ViewModel = new PlayerViewModel(App.Session, owner, owner.UiThread, App.Device);
         InitializeComponent();
@@ -82,12 +84,12 @@ public sealed partial class PlayerWindow : Window
         }
 
         SyncVideo();
-        _ = StartAsync(request);
+        _ = StartAsync(request, route.Party ? App.Party.Current : null);
     }
 
     public PlayerViewModel ViewModel { get; }
 
-    private async Task StartAsync(PlayRequest request)
+    private async Task StartAsync(PlayRequest request, Veyra.Core.WatchParty.WatchPartySession? party)
     {
         try
         {
@@ -113,7 +115,15 @@ public sealed partial class PlayerWindow : Window
                     Diagnostics.Log($"mpv[{e.Level}] {e.Prefix}: {e.Text}");
                 }
             };
-            await ViewModel.StartAsync(_mpv, request);
+            if (party is not null)
+            {
+                Diagnostics.Log($"Player: joining Watch Party {party.RoomId} playback");
+                await ViewModel.StartPartyAsync(_mpv, party);
+            }
+            else
+            {
+                await ViewModel.StartAsync(_mpv, request);
+            }
         }
         catch (DllNotFoundException)
         {

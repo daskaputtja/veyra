@@ -42,6 +42,10 @@
 
         <Frame x:Name="RootFrame" Grid.Row="1" />
 
+        <!-- Watch Party notices -->
+        <InfoBar x:Name="PartyBar" Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,24,0" MaxWidth="420"
+                 Severity="Informational" IsOpen="False" Title="Watch Party" IsClosable="True" />
+
         <!-- Update ready -->
         <InfoBar x:Name="UpdateBar" Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,24,24" MaxWidth="460"
                  Severity="Informational" IsOpen="False" Title="Update ready" IsClosable="True">

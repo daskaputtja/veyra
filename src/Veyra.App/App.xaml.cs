@@ -26,6 +26,8 @@ public partial class App : Application
 
     public static Updates Updates { get; } = new();
 
+    public static PartyService Party { get; private set; } = null!;
+
     private static readonly DispatcherTimer UpdateTimer = new() { Interval = TimeSpan.FromHours(6) };
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
@@ -55,6 +57,8 @@ public partial class App : Application
         var identity = new ClientIdentity(device.DeviceId, Device.DeviceName, AppInfo.Version, Device.OsVersion, AppInfo.Build, AppInfo.Channel);
         Session = new AppSession(identity, secrets, settings);
         MainWindow = new MainWindow();
+        Party = new PartyService(Session, MainWindow, MainWindow.UiThread);
+        MainWindow.HookParty();
         Device.Attach(MainWindow);
         // Pages read App.MainWindow, so the first page opens only once it is assigned.
         MainWindow.ShowOnboarding();

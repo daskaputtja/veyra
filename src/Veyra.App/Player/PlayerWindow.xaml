@@ -31,6 +31,10 @@
                 <Button Style="{StaticResource VeyraPlayerIconButtonStyle}" Content="&#xE72B;" Command="{x:Bind ViewModel.CloseCommand}"
                         ToolTipService.ToolTip="Back (Esc)" AutomationProperties.Name="Back" />
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <Border Background="#33FFFFFF" CornerRadius="999" Padding="10,2" HorizontalAlignment="Left" Margin="0,0,0,4"
+                            Visibility="{x:Bind app:Ui.Visible(ViewModel.IsParty), Mode=OneWay}">
+                        <TextBlock Text="WATCH PARTY" FontSize="10" FontWeight="Bold" CharacterSpacing="80" />
+                    </Border>
                     <TextBlock Text="{x:Bind ViewModel.Title, Mode=OneWay}" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                     <TextBlock Text="{x:Bind ViewModel.Subtitle, Mode=OneWay}" Style="{StaticResource VeyraMetaStyle}" FontSize="13" />
                 </StackPanel>

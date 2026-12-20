@@ -46,6 +46,23 @@ public sealed partial class MainWindow : Window, INavigator
 
     private void OnRestartToUpdate(object sender, RoutedEventArgs e) => App.Updates.RestartToUpdate();
 
+    private DispatcherTimer? _partyBarTimer;
+
+    /// <summary>Shows party notices ("Sam joined") as a brief bar.</summary>
+    public void HookParty() => App.Party.Notice += (_, text) =>
+    {
+        PartyBar.Message = text;
+        PartyBar.IsOpen = true;
+        _partyBarTimer?.Stop();
+        _partyBarTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+        _partyBarTimer.Tick += (_, _) =>
+        {
+            _partyBarTimer.Stop();
+            PartyBar.IsOpen = false;
+        };
+        _partyBarTimer.Start();
+    };
+
     public UiDispatcher UiThread { get; }
 
     private static AppSession Session => App.Session;
@@ -89,7 +106,7 @@ public sealed partial class MainWindow : Window, INavigator
     private void OpenPlayer(PlayerRoute route)
     {
         _player?.Close();
-        _player = new PlayerWindow(route.Request, this);
+        _player = new PlayerWindow(route, this);
         _player.Closed += (_, _) =>
         {
             _player = null;

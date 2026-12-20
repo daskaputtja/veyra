@@ -53,6 +53,7 @@ public sealed partial class ShellPage : Page
             NotificationsRoute => (typeof(NotificationsPage), null),
             RequestsRoute r => (typeof(RequestsPage), r),
             HistoryRoute h => (typeof(HistoryPage), h),
+            WatchPartyRoute => (typeof(WatchPartyPage), null),
             CollectionRoute c => (typeof(CollectionPage), c),
             _ => (typeof(HomePage), null),
         };
@@ -152,6 +153,9 @@ public sealed partial class ShellPage : Page
             case "history":
                 Navigate(new HistoryRoute());
                 break;
+            case "party":
+                Navigate(new WatchPartyRoute());
+                break;
             case "profile":
                 FlyoutBase.ShowAttachedFlyout(item);
                 break;
@@ -178,6 +182,7 @@ public sealed partial class ShellPage : Page
             : e.SourcePageType == typeof(NotificationsPage) ? "notifications"
             : e.SourcePageType == typeof(SavedListPage) ? (e.Parameter as string == "watchlist" ? "watchlist" : "favorites")
             : e.SourcePageType == typeof(MyCollectionsPage) ? "collections"
+            : e.SourcePageType == typeof(WatchPartyPage) ? "party"
             : e.SourcePageType == typeof(HistoryPage) && e.Parameter is null ? "history"
             : e.SourcePageType == typeof(LibraryPage) ? "library:" + e.Parameter
             : null;

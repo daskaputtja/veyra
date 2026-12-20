@@ -13,7 +13,7 @@ public sealed partial class DetailPage : Page, IRefreshable
 
     public DetailPage()
     {
-        ViewModel = new DetailViewModel(App.Session, App.MainWindow);
+        ViewModel = new DetailViewModel(App.Session, App.MainWindow) { Party = App.Party };
         InitializeComponent();
         ViewModel.Cast.CollectionChanged += (_, _) => Bindings.Update();
         ViewModel.Similar.CollectionChanged += (_, _) => Bindings.Update();

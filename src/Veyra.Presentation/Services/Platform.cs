@@ -59,7 +59,9 @@ public sealed record RequestsRoute(string? Query = null) : Route;
 
 public sealed record HistoryRoute(string? ContentId = null, string? Title = null) : Route;
 
-public sealed record PlayerRoute(PlayRequest Request) : Route;
+public sealed record PlayerRoute(PlayRequest Request, bool Party = false) : Route;
+
+public sealed record WatchPartyRoute : Route;
 
 public interface INavigator
 {

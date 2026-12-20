@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using Veyra.Core.Http;
 using Veyra.Core.Models;
 using Veyra.Core.Playback;
+using Veyra.Core.WatchParty;
 using Veyra.Mpv;
 using Veyra.Presentation.Playback;
 using Veyra.Presentation.Services;
@@ -43,6 +44,7 @@ public sealed partial class PlayerViewModel : ViewModelBase, IAsyncDisposable
     private int _autoAdvances;
     private long _lastUiTick;
     private bool _upNextShown;
+    private RoomPlaybackBinding? _party;
 
     public PlayerViewModel(AppSession session, INavigator navigator, IUiDispatcher ui, IDeviceInfo device)
     {
@@ -293,11 +295,44 @@ public sealed partial class PlayerViewModel : ViewModelBase, IAsyncDisposable
         return options;
     }
 
+    /// <summary>True while this player follows a Watch Party room.</summary>
+    [ObservableProperty]
+    public partial bool IsParty { get; set; }
+
+    /// <summary>In a party, whether this member may play/pause and seek for everyone.</summary>
+    public bool CanControl => _party?.CanControl ?? true;
+
+    public bool CanSeekNow => _party?.CanSeek ?? true;
+
     /// <summary>Starts playback in the given mpv instance.</summary>
     public async Task StartAsync(MpvPlayer player, PlayRequest request)
     {
-        ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(request);
+        Attach(player);
+        await PlayAsync(request);
+    }
+
+    /// <summary>Plays the Watch Party room's title, in sync with everyone.</summary>
+    public async Task StartPartyAsync(MpvPlayer player, WatchPartySession room)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        Attach(player);
+        IsParty = true;
+        _party = new RoomPlaybackBinding(room, _controller!, _engine!);
+        _party.LeftPlayback += (_, _) => _ui.Post(() => CloseRequested?.Invoke(this, EventArgs.Empty));
+        room.SnapshotChanged += (_, _) => _ui.Post(() =>
+        {
+            OnPropertyChanged(nameof(CanControl));
+            OnPropertyChanged(nameof(CanSeekNow));
+        });
+        IsBuffering = true;
+        await _party.StartAsync();
+        AfterStart();
+    }
+
+    private void Attach(MpvPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
         _engine = new MpvVideoEngine(player);
         _engine.PositionChanged += OnEnginePosition;
         _engine.BufferingChanged += (_, b) => _ui.Post(() => IsBuffering = b);
@@ -309,7 +344,6 @@ public sealed partial class PlayerViewModel : ViewModelBase, IAsyncDisposable
         _controller.PlanChanged += (_, plan) => _ui.Post(() => OnPlanChanged(plan));
         _controller.FatalError += (_, message) => _ui.Post(() => ErrorMessage = message);
         _controller.Ended += (_, _) => _ui.Post(OnEnded);
-        await PlayAsync(request);
     }
 
     private async Task PlayAsync(PlayRequest request)
@@ -326,7 +360,13 @@ public sealed partial class PlayerViewModel : ViewModelBase, IAsyncDisposable
         _nextEpisode = null;
         _trickplay = null;
         await _controller.StartAsync(request);
-        if (_controller.Watch is not { } watch || _controller.Version is not { } version)
+        AfterStart();
+    }
+
+    /// <summary>Fills titles, tracks, chapters and markers once the controller has the watch details.</summary>
+    private void AfterStart()
+    {
+        if (_controller?.Watch is not { } watch || _controller.Version is not { } version)
         {
             return;
         }
@@ -358,7 +398,11 @@ public sealed partial class PlayerViewModel : ViewModelBase, IAsyncDisposable
         };
         _markers = new MarkerTracker(version.AllMarkers(), mode);
         _upNextAt = NextEpisodeResolver.PromptAt(Duration, _markers.FinalCreditsStart());
-        _ = LoadNextEpisodeAsync(watch);
+        if (!IsParty)
+        {
+            _ = LoadNextEpisodeAsync(watch);
+        }
+
         _ = LoadTrickplayAsync(watch, version);
     }
 
@@ -464,7 +508,7 @@ public sealed partial class PlayerViewModel : ViewModelBase, IAsyncDisposable
         SkipPrompt? prompt = _markers?.Evaluate(source);
         if (prompt is { Automatic: true })
         {
-            _ = _controller!.SeekAsync(prompt.SkipTo);
+            _ = _party is not null ? _party.RequestSeekAsync(prompt.SkipTo, prompt.Kind == "recap" ? "skip_recap" : "skip_intro") : _controller!.SeekAsync(prompt.SkipTo);
             SkipToast = prompt.Label;
             _ = HideToastAsync();
             Skip = null;
@@ -489,10 +533,7 @@ public sealed partial class PlayerViewModel : ViewModelBase, IAsyncDisposable
     {
         _isScrubbing = false;
         Position = sourceSeconds;
-        if (_controller is not null)
-        {
-            await _controller.SeekAsync(sourceSeconds);
-        }
+        await SeekSourceAsync(sourceSeconds);
     }
 
     /// <summary>The seek-preview frame for a position, as (sheet URI, crop rectangle), or null.</summary>
@@ -510,18 +551,30 @@ public sealed partial class PlayerViewModel : ViewModelBase, IAsyncDisposable
         Chapters.LastOrDefault(c => c.Start <= sourceSeconds)?.Title ?? string.Empty;
 
     [RelayCommand]
-    private void TogglePause() => _controller?.TogglePause();
+    private void TogglePause()
+    {
+        if (_party is not null)
+        {
+            _ = _party.RequestPlayPauseAsync();
+            return;
+        }
+
+        _controller?.TogglePause();
+    }
+
+    private Task SeekSourceAsync(double sourceSeconds) =>
+        _party is not null ? _party.RequestSeekAsync(Math.Max(0, sourceSeconds))
+        : _controller?.SeekAsync(sourceSeconds) ?? Task.CompletedTask;
 
     [RelayCommand]
-    private Task SeekBackAsync() => _controller?.SeekRelativeAsync(-_session.Preferences.SeekStepSeconds) ?? Task.CompletedTask;
+    private Task SeekBackAsync() => SeekByAsync(-_session.Preferences.SeekStepSeconds);
 
     [RelayCommand]
-    private Task SeekForwardAsync() => _controller?.SeekRelativeAsync(_session.Preferences.SeekStepSeconds * 3) ?? Task.CompletedTask;
+    private Task SeekForwardAsync() => SeekByAsync(_session.Preferences.SeekStepSeconds * 3);
 
-    public Task SeekByAsync(double seconds) => _controller?.SeekRelativeAsync(seconds) ?? Task.CompletedTask;
+    public Task SeekByAsync(double seconds) => SeekSourceAsync((_controller?.SourcePosition ?? 0) + seconds);
 
-    public Task SeekToFractionAsync(double fraction) =>
-        _controller?.SeekAsync(Math.Clamp(fraction, 0, 1) * Duration) ?? Task.CompletedTask;
+    public Task SeekToFractionAsync(double fraction) => SeekSourceAsync(Math.Clamp(fraction, 0, 1) * Duration);
 
     [RelayCommand]
     private async Task SelectAudioAsync(TrackOption? option)
@@ -553,7 +606,7 @@ public sealed partial class PlayerViewModel : ViewModelBase, IAsyncDisposable
     [RelayCommand]
     private void SelectSpeed(TrackOption? option)
     {
-        if (option?.Value is double speed && _engine is not null)
+        if (option?.Value is double speed && _engine is not null && _party is null)
         {
             TryEngine(e => e.Player.SetProperty("speed", speed));
             foreach (TrackOption o in SpeedOptions)
@@ -570,6 +623,12 @@ public sealed partial class PlayerViewModel : ViewModelBase, IAsyncDisposable
         {
             _markers?.Resolve(_controller.SourcePosition);
             Skip = null;
+            if (_party is not null)
+            {
+                await _party.RequestSeekAsync(prompt.SkipTo, prompt.Kind == "recap" ? "skip_recap" : "skip_intro");
+                return;
+            }
+
             await _controller.SeekAsync(prompt.SkipTo);
         }
     }
@@ -631,6 +690,11 @@ public sealed partial class PlayerViewModel : ViewModelBase, IAsyncDisposable
 
     private void OnEnded()
     {
+        if (_party is not null)
+        {
+            return; // the room decides what happens at the end
+        }
+
         if (_nextEpisode is not null && _session.Preferences.AutoPlayNext && _autoAdvances < 3)
         {
             if (UpNext is null)
@@ -741,6 +805,12 @@ public sealed partial class PlayerViewModel : ViewModelBase, IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         CancelCountdown();
+        if (_party is not null)
+        {
+            await _party.DisposeAsync();
+            _party = null;
+        }
+
         if (_controller is not null)
         {
             await _controller.DisposeAsync();

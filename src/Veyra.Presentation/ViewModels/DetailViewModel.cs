@@ -123,6 +123,38 @@ public sealed partial class DetailViewModel(AppSession session, INavigator navig
 
     public string TechLine => SelectedVersion?.Version.Summary ?? string.Empty;
 
+    /// <summary>The app's Watch Party, for the "Watch together" action.</summary>
+    public PartyService? Party { get; init; }
+
+    /// <summary>Start a party with this title, or put it up in the party you host.</summary>
+    public bool CanWatchTogether => Party is not null && CanPlay && (!Party.InParty || Party.Current?.Room.IsHost == true);
+
+    public string WatchTogetherLabel => Party?.InParty == true ? "Watch together" : "Start a Watch Party";
+
+    [RelayCommand]
+    private async Task WatchTogetherAsync()
+    {
+        if (Party is null || Item is not { } item)
+        {
+            return;
+        }
+
+        bool ok = await RunAsync(async () =>
+        {
+            if (!Party.InParty)
+            {
+                await Party.CreateAsync();
+            }
+
+            string target = item.IsPlayableLeaf ? item.ContentId : item.PlayContentId ?? item.ContentId;
+            await Party.StageAsync(target, item.IsPlayableLeaf ? SelectedVersion?.Version.FileId : null, _libraryId);
+        });
+        if (ok)
+        {
+            navigator.Navigate(new WatchPartyRoute());
+        }
+    }
+
     public bool HasMultipleVersions => Versions.Count > 1;
 
     private string? _nextEpisodeLabel;

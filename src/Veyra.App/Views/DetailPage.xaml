@@ -49,6 +49,13 @@
                                     <TextBlock Text="Start over" />
                                 </StackPanel>
                             </Button>
+                            <Button Style="{StaticResource VeyraPillButtonStyle}" Command="{x:Bind ViewModel.WatchTogetherCommand}"
+                                    Visibility="{x:Bind app:Ui.Visible(ViewModel.CanWatchTogether), Mode=OneWay}">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <FontIcon Glyph="&#xE716;" FontSize="14" />
+                                    <TextBlock Text="{x:Bind ViewModel.WatchTogetherLabel, Mode=OneWay}" />
+                                </StackPanel>
+                            </Button>
                             <ToggleButton Style="{StaticResource VeyraCircleToggleStyle}" Content="&#xE734;"
                                           IsChecked="{x:Bind ViewModel.IsFavorite, Mode=OneWay}" Command="{x:Bind ViewModel.ToggleFavoriteCommand}"
                                           ToolTipService.ToolTip="Favourite" AutomationProperties.Name="Favourite" />

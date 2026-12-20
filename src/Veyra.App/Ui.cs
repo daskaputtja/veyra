@@ -17,6 +17,12 @@ public static class Ui
 
     public static bool Not(bool value) => !value;
 
+    public static bool Both(bool a, bool b) => a && b;
+
+    public static bool IsSet(string? value) => !string.IsNullOrEmpty(value);
+
+    public static Visibility IsSetVisible(string? value) => string.IsNullOrEmpty(value) ? Visibility.Collapsed : Visibility.Visible;
+
     /// <summary>A decoded-to-size bitmap for an artwork URI (null shows nothing).</summary>
     public static ImageSource? Image(Uri? uri) => uri is null ? null : new BitmapImage(uri);
 
