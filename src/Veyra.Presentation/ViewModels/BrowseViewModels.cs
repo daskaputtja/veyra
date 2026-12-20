@@ -1,0 +1,598 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Veyra.Core.Catalog;
+using Veyra.Core.Http;
+using Veyra.Core.Models;
+using Veyra.Presentation.Services;
+
+namespace Veyra.Presentation.ViewModels;
+
+/// <summary>Sidebar entry for a library.</summary>
+public sealed class LibraryNavItem(UserLibrary library)
+{
+    public UserLibrary Library { get; } = library;
+
+    public string Id => Library.Id;
+
+    public string Name => Library.Name;
+
+    /// <summary>Segoe Fluent Icons glyph for the library type.</summary>
+    public string Glyph => Library.Type.ToLowerInvariant() switch
+    {
+        "movies" or "movie" => "\uE8B2",
+        "series" or "shows" or "tv" => "\uE7F4",
+        "music" => "\uE8D6",
+        "audiobooks" or "podcasts" => "\uE8D6",
+        "ebooks" or "books" or "manga" => "\uE736",
+        _ => "\uE8B7",
+    };
+}
+
+/// <summary>The signed-in window: sidebar libraries, profile and account actions.</summary>
+public sealed partial class ShellViewModel(AppSession session, INavigator navigator) : ViewModelBase
+{
+    public ObservableCollection<LibraryNavItem> Libraries { get; } = [];
+
+    public string ProfileName => session.Profile?.Name ?? string.Empty;
+
+    public string ProfileInitial => session.Profile?.Initial ?? "?";
+
+    public Uri? ProfileAvatar => session.Image(session.Profile?.AvatarUrl);
+
+    public string ServerName => session.Server?.Name ?? string.Empty;
+
+    public string AccountName => session.Account?.Username ?? string.Empty;
+
+    public bool IsAdmin => session.Account?.IsAdmin == true;
+
+    public Uri? WebAdminUri => session.HasServer ? new Uri(session.Client.BaseUri, "admin") : null;
+
+    public void Load()
+    {
+        Libraries.Clear();
+        foreach (UserLibrary library in session.Libraries.Where(l => l.Kind == LibraryKind.Video))
+        {
+            Libraries.Add(new LibraryNavItem(library));
+        }
+
+        OnPropertyChanged(string.Empty);
+    }
+
+    [RelayCommand]
+    private void SwitchProfile()
+    {
+        session.LeaveProfile();
+        navigator.ShowOnboarding();
+    }
+
+    [RelayCommand]
+    private async Task SignOutAsync()
+    {
+        await RunAsync(() => session.SignOutAsync());
+        navigator.ShowOnboarding();
+    }
+}
+
+/// <summary>Home, or a library's landing: a hero carousel plus server-defined rows.</summary>
+public sealed partial class HomeViewModel(AppSession session, INavigator navigator) : ViewModelBase
+{
+    private string? _libraryId;
+
+    public ObservableCollection<MediaCard> Hero { get; } = [];
+
+    public ObservableCollection<MediaRow> Rows { get; } = [];
+
+    [ObservableProperty]
+    public partial MediaCard? Featured { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsEmpty { get; set; }
+
+    public Task LoadAsync(string? libraryId = null)
+    {
+        _libraryId = libraryId;
+        return RefreshAsync();
+    }
+
+    [RelayCommand]
+    private async Task RefreshAsync()
+    {
+        await RunAsync(async () =>
+        {
+            HomeScreen screen = _libraryId is null
+                ? await session.Catalog.GetHomeAsync()
+                : await session.Catalog.GetLibraryHomeAsync(_libraryId);
+            Hero.Clear();
+            IEnumerable<CatalogItem> heroItems = screen.Hero?.Items
+                ?? screen.Rows.FirstOrDefault(r => r.SectionType.StartsWith("recently_added", StringComparison.Ordinal))?.Items
+                ?? [];
+            foreach (CatalogItem item in heroItems.Take(8))
+            {
+                Hero.Add(new MediaCard(item, session, landscape: true));
+            }
+
+            Featured = Hero.FirstOrDefault();
+            Rows.Clear();
+            foreach (Section section in screen.Rows)
+            {
+                Rows.Add(MediaRow.From(section, session));
+            }
+
+            IsEmpty = Rows.Count == 0 && Hero.Count == 0;
+        });
+    }
+
+    [RelayCommand]
+    private void Open(MediaCard? card)
+    {
+        if (card is not null)
+        {
+            navigator.Navigate(new DetailRoute(card.ContentId, _libraryId));
+        }
+    }
+
+    [RelayCommand]
+    private void Play(MediaCard? card)
+    {
+        if (card is not null)
+        {
+            navigator.Navigate(new PlayerRoute(new Core.Playback.PlayRequest(card.Item.PlayContentId ?? card.ContentId)));
+        }
+    }
+
+    [RelayCommand]
+    private async Task MarkPlayedAsync(MediaCard? card)
+    {
+        if (card is not null && await RunAsync(() => session.Catalog.SetPlayedAsync(card.ContentId, !card.IsPlayed)))
+        {
+            await RefreshAsync();
+        }
+    }
+
+    [RelayCommand]
+    private async Task RemoveFromContinueWatchingAsync(MediaCard? card)
+    {
+        if (card is not null && await RunAsync(() => session.Catalog.DismissFromContinueWatchingAsync(card.Item)))
+        {
+            await RefreshAsync();
+        }
+    }
+}
+
+/// <summary>A sort option offered by library grids.</summary>
+public sealed record SortOption(string Field, string Label, bool DefaultDescending);
+
+/// <summary>A library grid with infinite scrolling, sort, genre and A-Z filters.</summary>
+public sealed partial class LibraryViewModel(AppSession session, INavigator navigator) : ViewModelBase
+{
+    private string? _cursor;
+    private bool _hasMore;
+    private int _generation;
+
+    public ObservableCollection<MediaCard> Items { get; } = [];
+
+    public IReadOnlyList<SortOption> SortOptions { get; } =
+        CatalogSorts.All.Select(s => new SortOption(s.Field, s.Label, s.DefaultDescending)).ToList();
+
+    public ObservableCollection<string> Genres { get; } = [];
+
+    public IReadOnlyList<string> Letters { get; } = ["All", "#", .. Enumerable.Range('A', 26).Select(c => ((char)c).ToString())];
+
+    [ObservableProperty]
+    public partial UserLibrary? Library { get; set; }
+
+    [ObservableProperty]
+    public partial SortOption? Sort { get; set; }
+
+    [ObservableProperty]
+    public partial bool SortDescending { get; set; } = true;
+
+    [ObservableProperty]
+    public partial string? Genre { get; set; }
+
+    [ObservableProperty]
+    public partial string Letter { get; set; } = "All";
+
+    [ObservableProperty]
+    public partial int Total { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsLoadingMore { get; set; }
+
+    public string Title => Library?.Name ?? string.Empty;
+
+    public string CountLabel => Total == 1 ? "1 title" : $"{Total:N0} titles";
+
+    partial void OnTotalChanged(int value) => OnPropertyChanged(nameof(CountLabel));
+
+    partial void OnLibraryChanged(UserLibrary? value) => OnPropertyChanged(nameof(Title));
+
+    public async Task LoadAsync(string libraryId)
+    {
+        Library = session.Libraries.FirstOrDefault(l => l.Id == libraryId);
+        Sort ??= SortOptions[0];
+        Genres.Clear();
+        try
+        {
+            CatalogFilters filters = await session.Catalog.GetFiltersAsync(libraryId);
+            Genres.Add("All genres");
+            foreach (string g in filters.Genres)
+            {
+                Genres.Add(g);
+            }
+        }
+        catch (SiloApiException)
+        {
+            // Filters are optional; the grid still works.
+        }
+
+        await ReloadAsync();
+    }
+
+    partial void OnSortChanged(SortOption? value)
+    {
+        if (value is not null)
+        {
+            SortDescending = value.DefaultDescending;
+        }
+
+        _ = ReloadAsync();
+    }
+
+    partial void OnSortDescendingChanged(bool value) => _ = ReloadAsync();
+
+    partial void OnGenreChanged(string? value) => _ = ReloadAsync();
+
+    partial void OnLetterChanged(string value) => _ = ReloadAsync();
+
+    [RelayCommand]
+    private void ToggleSortDirection() => SortDescending = !SortDescending;
+
+    [RelayCommand]
+    private void SelectLetter(string? letter) => Letter = letter ?? "All";
+
+    public async Task ReloadAsync()
+    {
+        if (Library is null)
+        {
+            return;
+        }
+
+        int generation = ++_generation;
+        _cursor = null;
+        _hasMore = true;
+        Items.Clear();
+        await LoadPageAsync(generation);
+    }
+
+    /// <summary>Called by the grid as it nears the end.</summary>
+    [RelayCommand]
+    public async Task LoadMoreAsync()
+    {
+        if (_hasMore && !IsLoadingMore && !IsBusy)
+        {
+            await LoadPageAsync(_generation);
+        }
+    }
+
+    private async Task LoadPageAsync(int generation)
+    {
+        IsLoadingMore = true;
+        try
+        {
+            await RunAsync(async () =>
+            {
+                CatalogBrowsePage page = await session.Catalog.BrowseAsync(Query(), _cursor);
+                if (generation != _generation)
+                {
+                    return;
+                }
+
+                foreach (CatalogItem item in page.Items)
+                {
+                    Items.Add(new MediaCard(item, session));
+                }
+
+                Total = page.Total;
+                _cursor = page.Page?.NextCursor;
+                _hasMore = page.Page?.HasMore == true && !string.IsNullOrEmpty(_cursor);
+            });
+        }
+        finally
+        {
+            IsLoadingMore = false;
+        }
+    }
+
+    private CatalogQuery Query() => new()
+    {
+        LibraryId = Library?.Id,
+        SortField = Sort?.Field,
+        SortDescending = SortDescending,
+        Genre = string.IsNullOrEmpty(Genre) || Genre == "All genres" ? null : Genre,
+        NamePrefix = Letter == "All" ? null : Letter,
+        PageSize = 60,
+    };
+
+    [RelayCommand]
+    private void Open(MediaCard? card)
+    {
+        if (card is not null)
+        {
+            navigator.Navigate(new DetailRoute(card.ContentId, Library?.Id));
+        }
+    }
+}
+
+/// <summary>Search across titles and people, debounced as the user types.</summary>
+public sealed partial class SearchViewModel(AppSession session, INavigator navigator) : ViewModelBase
+{
+    private CancellationTokenSource? _pending;
+
+    public ObservableCollection<MediaCard> Results { get; } = [];
+
+    public ObservableCollection<PersonCard> People { get; } = [];
+
+    [ObservableProperty]
+    public partial string Query { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool HasSearched { get; set; }
+
+    public bool NoResults => HasSearched && !IsBusy && Results.Count == 0 && People.Count == 0;
+
+    partial void OnQueryChanged(string value)
+    {
+        _pending?.Cancel();
+        var cts = new CancellationTokenSource();
+        _pending = cts;
+        _ = DebouncedSearchAsync(value, cts.Token);
+    }
+
+    private async Task DebouncedSearchAsync(string text, CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(300, token).ConfigureAwait(true);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+
+        await SearchNowAsync(text, token);
+    }
+
+    public async Task SearchNowAsync(string text, CancellationToken token = default)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            Results.Clear();
+            People.Clear();
+            HasSearched = false;
+            OnPropertyChanged(nameof(NoResults));
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            Task<CatalogBrowsePage> titles = session.Catalog.SearchAsync(text.Trim(), cancellationToken: token);
+            Task<IReadOnlyList<Person>> people = session.Catalog.SearchPeopleAsync(text.Trim(), 12, token);
+            await Task.WhenAll(titles, people.ContinueWith(_ => { }, TaskScheduler.Default));
+            if (token.IsCancellationRequested)
+            {
+                return;
+            }
+
+            Results.Clear();
+            foreach (CatalogItem item in (await titles).Items)
+            {
+                Results.Add(new MediaCard(item, session));
+            }
+
+            People.Clear();
+            if (people.IsCompletedSuccessfully)
+            {
+                foreach (Person p in people.Result)
+                {
+                    People.Add(new PersonCard(p.Id, p.Name, null, session.Image(p.PhotoUrl)));
+                }
+            }
+
+            HasSearched = true;
+        });
+        OnPropertyChanged(nameof(NoResults));
+    }
+
+    [RelayCommand]
+    private void Open(MediaCard? card)
+    {
+        if (card is not null)
+        {
+            navigator.Navigate(new DetailRoute(card.ContentId));
+        }
+    }
+
+    [RelayCommand]
+    private void OpenPerson(PersonCard? person)
+    {
+        if (person?.PersonId is { } id)
+        {
+            navigator.Navigate(new PersonRoute(id));
+        }
+    }
+}
+
+/// <summary>Cast, crew or search result person.</summary>
+public sealed class PersonCard(string? personId, string name, string? role, Uri? photo)
+{
+    public string? PersonId { get; } = personId;
+
+    public string Name { get; } = name;
+
+    public string? Role { get; } = role;
+
+    public Uri? Photo { get; } = photo;
+
+    public bool HasPhoto => Photo is not null;
+
+    public bool IsNavigable => PersonId is not null;
+
+    public string Initials => string.Concat(Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => p[0]));
+}
+
+public sealed partial class PersonViewModel(AppSession session, INavigator navigator) : ViewModelBase
+{
+    public ObservableCollection<MediaCard> Filmography { get; } = [];
+
+    [ObservableProperty]
+    public partial Person? Person { get; set; }
+
+    public Uri? Photo => session.Image(Person?.PhotoUrl);
+
+    public string Lifespan => Person is null ? string.Empty : string.Join(" – ", new[] { Person.BirthDate, Person.DeathDate }.Where(d => !string.IsNullOrEmpty(d)));
+
+    partial void OnPersonChanged(Person? value)
+    {
+        OnPropertyChanged(nameof(Photo));
+        OnPropertyChanged(nameof(Lifespan));
+    }
+
+    public Task LoadAsync(string personId) => RunAsync(async () =>
+    {
+        Person = await session.Catalog.GetPersonAsync(personId);
+        CatalogBrowsePage page = await session.Catalog.GetFilmographyAsync(personId);
+        Filmography.Clear();
+        foreach (CatalogItem item in page.Items)
+        {
+            Filmography.Add(new MediaCard(item, session));
+        }
+    });
+
+    [RelayCommand]
+    private void Open(MediaCard? card)
+    {
+        if (card is not null)
+        {
+            navigator.Navigate(new DetailRoute(card.ContentId));
+        }
+    }
+}
+
+/// <summary>Device playback and account settings.</summary>
+public sealed partial class SettingsViewModel : ViewModelBase
+{
+    private readonly AppSession _session;
+    private readonly INavigator _navigator;
+
+    public SettingsViewModel(AppSession session, INavigator navigator)
+    {
+        _session = session ?? throw new ArgumentNullException(nameof(session));
+        _navigator = navigator ?? throw new ArgumentNullException(nameof(navigator));
+        LocalPreferences p = session.Preferences;
+        HardwareDecoding = p.HardwareDecoding;
+        AudioPassthrough = p.AudioPassthrough;
+        ExclusiveAudio = p.ExclusiveAudio;
+        AutoPlayNext = p.AutoPlayNext;
+        IntroSkipMode = p.IntroSkipMode;
+        SeekStepSeconds = p.SeekStepSeconds;
+        MaxBitrate = BitrateOptions.FirstOrDefault(o => o.Kbps == p.MaxBitrateKbps) ?? BitrateOptions[0];
+        StartFullScreen = p.StartPlayerFullScreen;
+    }
+
+    public IReadOnlyList<BitrateOption> BitrateOptions { get; } =
+    [
+        new(null, "Maximum (original quality)"),
+        new(80_000, "80 Mbps"),
+        new(40_000, "40 Mbps"),
+        new(20_000, "20 Mbps"),
+        new(10_000, "10 Mbps"),
+        new(8_000, "8 Mbps"),
+        new(4_000, "4 Mbps"),
+        new(2_000, "2 Mbps"),
+    ];
+
+    public IReadOnlyList<string> IntroSkipModes { get; } = ["ask", "always", "never"];
+
+    [ObservableProperty]
+    public partial bool HardwareDecoding { get; set; }
+
+    [ObservableProperty]
+    public partial bool AudioPassthrough { get; set; }
+
+    [ObservableProperty]
+    public partial bool ExclusiveAudio { get; set; }
+
+    [ObservableProperty]
+    public partial bool AutoPlayNext { get; set; }
+
+    [ObservableProperty]
+    public partial string IntroSkipMode { get; set; }
+
+    [ObservableProperty]
+    public partial int SeekStepSeconds { get; set; }
+
+    [ObservableProperty]
+    public partial BitrateOption MaxBitrate { get; set; }
+
+    [ObservableProperty]
+    public partial bool StartFullScreen { get; set; }
+
+    public string ServerName => _session.Server?.Name ?? string.Empty;
+
+    public string ServerAddress => _session.Server?.BaseUrl ?? string.Empty;
+
+    public string AccountName => _session.Account?.Username ?? string.Empty;
+
+    public string ProfileName => _session.Profile?.Name ?? string.Empty;
+
+    public string AppVersion => _session.Identity.Version;
+
+    public string DeviceName => _session.Identity.DeviceName;
+
+    partial void OnHardwareDecodingChanged(bool value) => Save();
+
+    partial void OnAudioPassthroughChanged(bool value) => Save();
+
+    partial void OnExclusiveAudioChanged(bool value) => Save();
+
+    partial void OnAutoPlayNextChanged(bool value) => Save();
+
+    partial void OnIntroSkipModeChanged(string value) => Save();
+
+    partial void OnSeekStepSecondsChanged(int value) => Save();
+
+    partial void OnMaxBitrateChanged(BitrateOption value) => Save();
+
+    partial void OnStartFullScreenChanged(bool value) => Save();
+
+    [RelayCommand]
+    private void ChangeServer()
+    {
+        _session.ForgetActiveServer();
+        _navigator.ShowOnboarding();
+    }
+
+    private void Save()
+    {
+        if (MaxBitrate is null || IntroSkipMode is null)
+        {
+            return;
+        }
+
+        _session.SavePreferences(_session.Preferences with
+        {
+            HardwareDecoding = HardwareDecoding,
+            AudioPassthrough = AudioPassthrough,
+            ExclusiveAudio = ExclusiveAudio,
+            AutoPlayNext = AutoPlayNext,
+            IntroSkipMode = IntroSkipMode,
+            SeekStepSeconds = Math.Clamp(SeekStepSeconds, 5, 60),
+            MaxBitrateKbps = MaxBitrate.Kbps,
+            StartPlayerFullScreen = StartFullScreen,
+        });
+    }
+}
+
+public sealed record BitrateOption(int? Kbps, string Label);

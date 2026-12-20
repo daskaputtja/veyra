@@ -1,0 +1,663 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Veyra.Core.Http;
+using Veyra.Core.Models;
+using Veyra.Core.Playback;
+using Veyra.Mpv;
+using Veyra.Presentation.Playback;
+using Veyra.Presentation.Services;
+
+namespace Veyra.Presentation.ViewModels;
+
+/// <summary>One choice in a player menu (audio, subtitles, quality, speed).</summary>
+public sealed partial class TrackOption(string label, object? value, string? detail = null) : ObservableObject
+{
+    public string Label { get; } = label;
+
+    public string? Detail { get; } = detail;
+
+    public object? Value { get; } = value;
+
+    [ObservableProperty]
+    public partial bool IsSelected { get; set; }
+}
+
+public sealed record ChapterMark(string Title, double Start, double Fraction);
+
+/// <summary>The player screen: wraps <see cref="PlaybackController"/> with everything the controls show.</summary>
+public sealed partial class PlayerViewModel : ViewModelBase, IAsyncDisposable
+{
+    private readonly AppSession _session;
+    private readonly INavigator _navigator;
+    private readonly IUiDispatcher _ui;
+    private readonly IDeviceInfo _device;
+    private PlaybackController? _controller;
+    private MpvVideoEngine? _engine;
+    private MarkerTracker? _markers;
+    private WatchTrickplay? _trickplay;
+    private Episode? _nextEpisode;
+    private double _upNextAt = double.MaxValue;
+    private CancellationTokenSource? _countdown;
+    private int _autoAdvances;
+    private long _lastUiTick;
+    private bool _upNextShown;
+
+    public PlayerViewModel(AppSession session, INavigator navigator, IUiDispatcher ui, IDeviceInfo device)
+    {
+        _session = session ?? throw new ArgumentNullException(nameof(session));
+        _navigator = navigator ?? throw new ArgumentNullException(nameof(navigator));
+        _ui = ui ?? throw new ArgumentNullException(nameof(ui));
+        _device = device ?? throw new ArgumentNullException(nameof(device));
+        Volume = session.Preferences.PlayerVolume;
+    }
+
+    public ObservableCollection<TrackOption> AudioOptions { get; } = [];
+
+    public ObservableCollection<TrackOption> SubtitleOptions { get; } = [];
+
+    public ObservableCollection<TrackOption> QualityOptions { get; } = [];
+
+    public ObservableCollection<TrackOption> SpeedOptions { get; } =
+        [.. new[] { 0.5, 0.75, 1.0, 1.25, 1.5, 2.0 }.Select(s => new TrackOption(s == 1 ? "Normal" : $"{s.ToString(CultureInfo.InvariantCulture)}×", s) { IsSelected = s == 1 })];
+
+    public ObservableCollection<ChapterMark> Chapters { get; } = [];
+
+    [ObservableProperty]
+    public partial string Title { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string Subtitle { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial double Position { get; set; }
+
+    [ObservableProperty]
+    public partial double Duration { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsPaused { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsBuffering { get; set; } = true;
+
+    [ObservableProperty]
+    public partial double Volume { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsMuted { get; set; }
+
+    [ObservableProperty]
+    public partial SkipPrompt? Skip { get; set; }
+
+    [ObservableProperty]
+    public partial string? SkipToast { get; set; }
+
+    [ObservableProperty]
+    public partial EpisodeRow? UpNext { get; set; }
+
+    [ObservableProperty]
+    public partial int UpNextCountdown { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsUpNextCountingDown { get; set; }
+
+    [ObservableProperty]
+    public partial string DeliveryLabel { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string StreamInfo { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string? Warning { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsInfoVisible { get; set; }
+
+    public string PositionText => Format.Duration(Position);
+
+    public string DurationText => Format.Duration(Duration);
+
+    public string RemainingText => "-" + Format.Duration(Math.Max(0, Duration - Position));
+
+    public double ProgressFraction => Duration > 0 ? Math.Clamp(Position / Duration, 0, 1) : 0;
+
+    public bool HasSkip => Skip is { Automatic: false };
+
+    public bool HasUpNext => UpNext is not null;
+
+    public bool HasSubtitleOptions => SubtitleOptions.Count > 1;
+
+    public bool HasAudioOptions => AudioOptions.Count > 1;
+
+    public bool HasQualityOptions => QualityOptions.Count > 1;
+
+    public bool HasTrickplay => _trickplay is not null;
+
+    /// <summary>Raised when the view should close the player.</summary>
+    public event EventHandler? CloseRequested;
+
+    partial void OnPositionChanged(double value)
+    {
+        OnPropertyChanged(nameof(PositionText));
+        OnPropertyChanged(nameof(RemainingText));
+        OnPropertyChanged(nameof(ProgressFraction));
+    }
+
+    partial void OnDurationChanged(double value)
+    {
+        OnPropertyChanged(nameof(DurationText));
+        OnPropertyChanged(nameof(RemainingText));
+    }
+
+    partial void OnSkipChanged(SkipPrompt? value) => OnPropertyChanged(nameof(HasSkip));
+
+    partial void OnUpNextChanged(EpisodeRow? value) => OnPropertyChanged(nameof(HasUpNext));
+
+    partial void OnVolumeChanged(double value)
+    {
+        _engine?.Player.SetProperty("volume", Math.Clamp(value, 0, 130));
+        _session.SavePreferences(_session.Preferences with { PlayerVolume = Math.Clamp(value, 0, 130) });
+    }
+
+    partial void OnIsMutedChanged(bool value) => _engine?.Player.SetProperty("mute", value);
+
+    /// <summary>Creates mpv options for this PC's preferences; the view adds the window handle.</summary>
+    public MpvPlayerOptions CreatePlayerOptions(long? windowHandle)
+    {
+        LocalPreferences prefs = _session.Preferences;
+        var options = new MpvPlayerOptions
+        {
+            WindowHandle = windowHandle,
+            VideoOutput = "gpu-next",
+            AudioOutput = "wasapi",
+            HardwareDecoding = prefs.HardwareDecoding ? "auto-safe" : "no",
+            LogLevel = "warn",
+        };
+        options.Extra["gpu-api"] = "d3d11";
+        options.Extra["target-colorspace-hint"] = "yes";
+        options.Extra["tone-mapping"] = "auto";
+        options.Extra["volume"] = prefs.PlayerVolume.ToString("0", CultureInfo.InvariantCulture);
+        options.Extra["volume-max"] = "130";
+        options.Extra["sub-font"] = "Segoe UI Variable Display Semibold";
+        options.Extra["sub-font-size"] = "44";
+        options.Extra["sub-border-size"] = "2.5";
+        options.Extra["sub-shadow-offset"] = "1";
+        options.Extra["sub-color"] = "#FFEDEDED";
+        options.Extra["sub-ass-override"] = "scale";
+        options.Extra["screenshot-directory"] = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
+        if (prefs.AudioPassthrough)
+        {
+            options.Extra["audio-spdif"] = "ac3,eac3,dts,dts-hd,truehd";
+        }
+
+        if (prefs.ExclusiveAudio)
+        {
+            options.Extra["audio-exclusive"] = "yes";
+        }
+
+        return options;
+    }
+
+    /// <summary>Starts playback in the given mpv instance.</summary>
+    public async Task StartAsync(MpvPlayer player, PlayRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(request);
+        _engine = new MpvVideoEngine(player);
+        _engine.PositionChanged += OnEnginePosition;
+        _engine.BufferingChanged += (_, b) => _ui.Post(() => IsBuffering = b);
+        _engine.PausedChanged += (_, p) => _ui.Post(() => IsPaused = p);
+        _engine.Started += (_, _) => _ui.Post(() => IsBuffering = false);
+
+        _controller = new PlaybackController(_session.Playback, _engine, _device.Current, _device.CacheDirectory);
+        _controller.PlanChanged += (_, plan) => _ui.Post(() => OnPlanChanged(plan));
+        _controller.FatalError += (_, message) => _ui.Post(() => ErrorMessage = message);
+        _controller.Ended += (_, _) => _ui.Post(OnEnded);
+        await PlayAsync(request);
+    }
+
+    private async Task PlayAsync(PlayRequest request)
+    {
+        if (_controller is null)
+        {
+            return;
+        }
+
+        IsBuffering = true;
+        UpNext = null;
+        Skip = null;
+        _upNextShown = false;
+        _nextEpisode = null;
+        _trickplay = null;
+        await _controller.StartAsync(request);
+        if (_controller.Watch is not { } watch || _controller.Version is not { } version)
+        {
+            return;
+        }
+
+        Title = watch.Title;
+        Subtitle = watch.IsEpisode && watch.SeriesTitle is { } series
+            ? $"{series}  ·  S{watch.SeasonNumber} E{watch.EpisodeNumber}"
+            : watch.Year?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+        Duration = _controller.Duration;
+
+        AudioOptions.Clear();
+        for (int i = 0; i < version.AudioTracks.Count; i++)
+        {
+            AudioOptions.Add(new TrackOption(version.AudioTracks[i].DisplayName, i));
+        }
+
+        OnPropertyChanged(nameof(HasAudioOptions));
+        Chapters.Clear();
+        foreach (WatchChapter c in version.Chapters.Where(c => c.StartSeconds > 0))
+        {
+            Chapters.Add(new ChapterMark(c.Title, c.StartSeconds, Duration > 0 ? c.StartSeconds / Duration : 0));
+        }
+
+        IntroSkipMode mode = _session.Preferences.IntroSkipMode switch
+        {
+            "always" => IntroSkipMode.Always,
+            "never" => IntroSkipMode.Never,
+            _ => IntroSkipMode.Ask,
+        };
+        _markers = new MarkerTracker(version.AllMarkers(), mode);
+        _upNextAt = NextEpisodeResolver.PromptAt(Duration, _markers.FinalCreditsStart());
+        _ = LoadNextEpisodeAsync(watch);
+        _ = LoadTrickplayAsync(watch, version);
+    }
+
+    private void OnPlanChanged(PlaybackPlan plan)
+    {
+        if (_controller is null)
+        {
+            return;
+        }
+
+        Duration = _controller.Duration;
+        DeliveryLabel = plan.DeliveryLabel;
+        Warning = plan.DegradationWarnings.Count > 0 ? plan.DegradationWarnings[0].Message : null;
+        PlaybackSource? s = plan.Source;
+        StreamInfo = s is null ? plan.DeliveryLabel : string.Join("  ·  ", new[]
+        {
+            plan.DeliveryLabel,
+            s.Width is { } w && s.Height is { } h ? $"{w}×{h}" : null,
+            s.VideoCodec?.ToUpperInvariant(),
+            s.DynamicRange is { } dr && dr != "sdr" ? dr.ToUpperInvariant() : null,
+            s.AudioCodec is { } codec ? $"{codec.ToUpperInvariant()} {s.AudioLayout ?? (s.AudioChannels is { } ch ? $"{ch}ch" : string.Empty)}".Trim() : null,
+            s.BitrateKbps is { } kbps ? $"{kbps / 1000.0:0.#} Mbps" : null,
+        }.Where(p => !string.IsNullOrEmpty(p)));
+
+        foreach (TrackOption a in AudioOptions)
+        {
+            a.IsSelected = a.Value is int ordinal && ordinal == (_controller.SelectedAudioOrdinal ?? DefaultAudioOrdinal());
+        }
+
+        SubtitleOptions.Clear();
+        var off = new TrackOption("Off", null) { IsSelected = plan.Subtitle.Mode == "off" };
+        SubtitleOptions.Add(off);
+        foreach (SubtitleInventoryItemV3 row in plan.Subtitle.Inventory.Where(r => r.Unplayable != true))
+        {
+            SubtitleOptions.Add(new TrackOption(row.DisplayName, row, row.Codec?.ToUpperInvariant())
+            {
+                IsSelected = plan.Subtitle.Mode != "off" && row.TrackId == plan.Subtitle.TrackId,
+            });
+        }
+
+        OnPropertyChanged(nameof(HasSubtitleOptions));
+        QualityOptions.Clear();
+        QualityOptions.Add(new TrackOption("Auto", "auto", plan.IsDirect ? "Original" : null) { IsSelected = _controller.QualityPreference == "auto" });
+        foreach (AvailableQualityV3 q in plan.AvailableQualities)
+        {
+            QualityOptions.Add(new TrackOption(q.DisplayName ?? q.Label, q.Label,
+                q.BitrateKbps is { } b ? $"{b / 1000.0:0.#} Mbps" : null)
+            {
+                IsSelected = _controller.QualityPreference == q.Label,
+            });
+        }
+
+        OnPropertyChanged(nameof(HasQualityOptions));
+    }
+
+    private int DefaultAudioOrdinal()
+    {
+        IReadOnlyList<WatchAudioTrack> tracks = _controller?.Version?.AudioTracks ?? [];
+        for (int i = 0; i < tracks.Count; i++)
+        {
+            if (tracks[i].Default)
+            {
+                return i;
+            }
+        }
+
+        return 0;
+    }
+
+    private void OnEnginePosition(object? sender, double playerSeconds)
+    {
+        long now = Environment.TickCount64;
+        if (now - _lastUiTick < 200)
+        {
+            return;
+        }
+
+        _lastUiTick = now;
+        _ui.Post(() =>
+        {
+            if (_controller is null)
+            {
+                return;
+            }
+
+            double source = _controller.SourcePosition;
+            if (!_isScrubbing)
+            {
+                Position = source;
+            }
+
+            EvaluateMarkers(source);
+            if (!_upNextShown && _nextEpisode is not null && source >= _upNextAt && Duration > 60)
+            {
+                _upNextShown = true;
+                ShowUpNext();
+            }
+        });
+    }
+
+    private void EvaluateMarkers(double source)
+    {
+        SkipPrompt? prompt = _markers?.Evaluate(source);
+        if (prompt is { Automatic: true })
+        {
+            _ = _controller!.SeekAsync(prompt.SkipTo);
+            SkipToast = prompt.Label;
+            _ = HideToastAsync();
+            Skip = null;
+            return;
+        }
+
+        Skip = prompt;
+    }
+
+    private async Task HideToastAsync()
+    {
+        await Task.Delay(3000).ConfigureAwait(true);
+        SkipToast = null;
+    }
+
+    private bool _isScrubbing;
+
+    /// <summary>The view calls this while the user drags the seek bar.</summary>
+    public void BeginScrub() => _isScrubbing = true;
+
+    public async Task EndScrubAsync(double sourceSeconds)
+    {
+        _isScrubbing = false;
+        Position = sourceSeconds;
+        if (_controller is not null)
+        {
+            await _controller.SeekAsync(sourceSeconds);
+        }
+    }
+
+    /// <summary>The seek-preview frame for a position, as (sheet URI, crop rectangle), or null.</summary>
+    public (Uri Sheet, TrickplayTile Tile)? PreviewAt(double sourceSeconds)
+    {
+        if (_trickplay?.TileAt(sourceSeconds) is not { } tile || _session.Image(tile.SheetUrl) is not { } uri)
+        {
+            return null;
+        }
+
+        return (uri, tile);
+    }
+
+    public string ChapterAt(double sourceSeconds) =>
+        Chapters.LastOrDefault(c => c.Start <= sourceSeconds)?.Title ?? string.Empty;
+
+    [RelayCommand]
+    private void TogglePause() => _controller?.TogglePause();
+
+    [RelayCommand]
+    private Task SeekBackAsync() => _controller?.SeekRelativeAsync(-_session.Preferences.SeekStepSeconds) ?? Task.CompletedTask;
+
+    [RelayCommand]
+    private Task SeekForwardAsync() => _controller?.SeekRelativeAsync(_session.Preferences.SeekStepSeconds * 3) ?? Task.CompletedTask;
+
+    public Task SeekByAsync(double seconds) => _controller?.SeekRelativeAsync(seconds) ?? Task.CompletedTask;
+
+    public Task SeekToFractionAsync(double fraction) =>
+        _controller?.SeekAsync(Math.Clamp(fraction, 0, 1) * Duration) ?? Task.CompletedTask;
+
+    [RelayCommand]
+    private async Task SelectAudioAsync(TrackOption? option)
+    {
+        if (_controller is not null && option?.Value is int ordinal)
+        {
+            await RunAsync(() => _controller.SelectAudioAsync(ordinal));
+        }
+    }
+
+    [RelayCommand]
+    private async Task SelectSubtitleAsync(TrackOption? option)
+    {
+        if (_controller is not null && option is not null)
+        {
+            await RunAsync(() => _controller.SelectSubtitleAsync(option.Value as SubtitleInventoryItemV3));
+        }
+    }
+
+    [RelayCommand]
+    private async Task SelectQualityAsync(TrackOption? option)
+    {
+        if (_controller is not null && option?.Value is string label)
+        {
+            await RunAsync(() => _controller.SelectQualityAsync(label));
+        }
+    }
+
+    [RelayCommand]
+    private void SelectSpeed(TrackOption? option)
+    {
+        if (option?.Value is double speed && _engine is not null)
+        {
+            _engine.Player.SetProperty("speed", speed);
+            foreach (TrackOption o in SpeedOptions)
+            {
+                o.IsSelected = o == option;
+            }
+        }
+    }
+
+    [RelayCommand]
+    private async Task SkipSegmentAsync()
+    {
+        if (Skip is { } prompt && _controller is not null)
+        {
+            _markers?.Resolve(_controller.SourcePosition);
+            Skip = null;
+            await _controller.SeekAsync(prompt.SkipTo);
+        }
+    }
+
+    [RelayCommand]
+    private void DismissSkip()
+    {
+        if (_controller is not null)
+        {
+            _markers?.Resolve(_controller.SourcePosition);
+        }
+
+        Skip = null;
+    }
+
+    [RelayCommand]
+    private void ToggleInfo() => IsInfoVisible = !IsInfoVisible;
+
+    [RelayCommand]
+    private void ToggleMute() => IsMuted = !IsMuted;
+
+    public void ChangeVolume(double delta) => Volume = Math.Clamp(Volume + delta, 0, 130);
+
+    [RelayCommand]
+    private void Screenshot() => _engine?.Player.CommandAsync("screenshot", "video");
+
+    [RelayCommand]
+    private async Task PlayNextAsync()
+    {
+        CancelCountdown();
+        if (_nextEpisode is not { } next || _controller is null)
+        {
+            return;
+        }
+
+        await _controller.StopAsync();
+        await PlayAsync(new PlayRequest(next.ContentId) { BandwidthCapKbps = _session.Preferences.MaxBitrateKbps });
+    }
+
+    [RelayCommand]
+    private void CancelUpNext()
+    {
+        CancelCountdown();
+        UpNext = null;
+        _autoAdvances = 0;
+    }
+
+    [RelayCommand]
+    private async Task CloseAsync()
+    {
+        CancelCountdown();
+        if (_controller is not null)
+        {
+            await _controller.StopAsync();
+        }
+
+        CloseRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void OnEnded()
+    {
+        if (_nextEpisode is not null && _session.Preferences.AutoPlayNext && _autoAdvances < 3)
+        {
+            if (UpNext is null)
+            {
+                ShowUpNext();
+            }
+
+            return;
+        }
+
+        _ = CloseAsync();
+    }
+
+    private void ShowUpNext()
+    {
+        if (_nextEpisode is not { } next)
+        {
+            return;
+        }
+
+        UpNext = new EpisodeRow(next, _session.Image(next.StillUrl), true);
+        if (!_session.Preferences.AutoPlayNext || _autoAdvances >= 3)
+        {
+            // After three automatic episodes in a row, ask rather than continue ("still watching?").
+            return;
+        }
+
+        CancelCountdown();
+        var cts = new CancellationTokenSource();
+        _countdown = cts;
+        _ = RunCountdownAsync(cts.Token);
+    }
+
+    private async Task RunCountdownAsync(CancellationToken token)
+    {
+        IsUpNextCountingDown = true;
+        try
+        {
+            for (UpNextCountdown = 10; UpNextCountdown > 0; UpNextCountdown--)
+            {
+                await Task.Delay(1000, token).ConfigureAwait(true);
+            }
+
+            _autoAdvances++;
+            IsUpNextCountingDown = false;
+            await PlayNextAsync();
+        }
+        catch (TaskCanceledException)
+        {
+            IsUpNextCountingDown = false;
+        }
+    }
+
+    private void CancelCountdown()
+    {
+        _countdown?.Cancel();
+        _countdown = null;
+        IsUpNextCountingDown = false;
+    }
+
+    private async Task LoadNextEpisodeAsync(WatchDetail watch)
+    {
+        if (!watch.IsEpisode || watch.SeriesId is not { } seriesId || watch.SeasonNumber is not { } season || watch.EpisodeNumber is not { } episode)
+        {
+            return;
+        }
+
+        try
+        {
+            IReadOnlyList<Episode> thisSeason = await _session.Catalog.GetEpisodesAsync(seriesId, season);
+            Episode? next = NextEpisodeResolver.Next(season, episode, null, thisSeason, null);
+            if (next is null && season > 0)
+            {
+                IReadOnlyList<Season> seasons = await _session.Catalog.GetSeasonsAsync(seriesId);
+                if (NextEpisodeResolver.NextSeason(season, seasons) is { } following)
+                {
+                    IReadOnlyList<Episode> nextSeason = await _session.Catalog.GetEpisodesAsync(seriesId, following.SeasonNumber);
+                    next = NextEpisodeResolver.Next(season, episode, null, thisSeason, nextSeason);
+                }
+            }
+
+            _nextEpisode = next;
+        }
+        catch (SiloApiException)
+        {
+            _nextEpisode = null;
+        }
+    }
+
+    private async Task LoadTrickplayAsync(WatchDetail watch, WatchFileVersion version)
+    {
+        if (!version.TrickplayAvailable)
+        {
+            return;
+        }
+
+        try
+        {
+            _trickplay = await _session.Playback.GetTrickplayAsync(watch.ContentId, version.FileId);
+            OnPropertyChanged(nameof(HasTrickplay));
+        }
+        catch (SiloApiException)
+        {
+            _trickplay = null;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        CancelCountdown();
+        if (_controller is not null)
+        {
+            await _controller.DisposeAsync();
+            _controller = null;
+        }
+
+        if (_engine is not null)
+        {
+            _engine.PositionChanged -= OnEnginePosition;
+            _engine.Dispose();
+            _engine = null;
+        }
+    }
+}
