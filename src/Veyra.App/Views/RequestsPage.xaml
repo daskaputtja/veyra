@@ -55,16 +55,18 @@
                     <DataTemplate x:DataType="vm:RequestRowGroup">
                         <StackPanel Margin="0,14,0,0" Spacing="12">
                             <TextBlock Text="{x:Bind Title}" Style="{StaticResource VeyraSectionTitleStyle}" Margin="48,0,0,0" />
-                            <ListView ItemsSource="{x:Bind Cards}" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnCardClick"
-                                      ItemTemplate="{StaticResource RequestCardTemplate}" ItemContainerStyle="{StaticResource VeyraRowItemStyle}"
-                                      ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Hidden"
-                                      ScrollViewer.VerticalScrollMode="Disabled" Padding="48,0">
-                                <ListView.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <ItemsStackPanel Orientation="Horizontal" />
-                                    </ItemsPanelTemplate>
-                                </ListView.ItemsPanel>
-                            </ListView>
+                            <platform:RowScroller>
+                                <ListView ItemsSource="{x:Bind Cards}" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnCardClick"
+                                          ItemTemplate="{StaticResource RequestCardTemplate}" ItemContainerStyle="{StaticResource VeyraRowItemStyle}"
+                                          ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Hidden"
+                                          ScrollViewer.VerticalScrollMode="Disabled" Padding="48,0">
+                                    <ListView.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <ItemsStackPanel Orientation="Horizontal" />
+                                        </ItemsPanelTemplate>
+                                    </ListView.ItemsPanel>
+                                </ListView>
+                            </platform:RowScroller>
                         </StackPanel>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>

@@ -76,28 +76,30 @@
                         <DataTemplate x:DataType="vm:MediaRow">
                             <StackPanel Margin="0,22,0,0" Spacing="12">
                                 <TextBlock Text="{x:Bind Title}" Style="{StaticResource VeyraSectionTitleStyle}" Margin="48,0,0,0" />
-                                <ListView ItemsSource="{x:Bind Cards}" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnCardClick"
-                                          ItemTemplate="{StaticResource PosterCardTemplate}" ItemContainerStyle="{StaticResource VeyraRowItemStyle}"
-                                          ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Hidden"
-                                          ScrollViewer.VerticalScrollMode="Disabled" Padding="48,0,48,0"
-                                          Visibility="{x:Bind app:Ui.Hidden(IsLandscape)}">
-                                    <ListView.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <ItemsStackPanel Orientation="Horizontal" />
-                                        </ItemsPanelTemplate>
-                                    </ListView.ItemsPanel>
-                                </ListView>
-                                <ListView ItemsSource="{x:Bind Cards}" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnLandscapeCardClick" ContextRequested="OnContinueContextRequested"
-                                          ItemTemplate="{StaticResource LandscapeCardTemplate}" ItemContainerStyle="{StaticResource VeyraRowItemStyle}"
-                                          ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Hidden"
-                                          ScrollViewer.VerticalScrollMode="Disabled" Padding="48,0,48,0"
-                                          Visibility="{x:Bind app:Ui.Visible(IsLandscape)}">
-                                    <ListView.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <ItemsStackPanel Orientation="Horizontal" />
-                                        </ItemsPanelTemplate>
-                                    </ListView.ItemsPanel>
-                                </ListView>
+                                <platform:RowScroller Visibility="{x:Bind app:Ui.Hidden(IsLandscape)}">
+                                    <ListView ItemsSource="{x:Bind Cards}" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnCardClick"
+                                              ItemTemplate="{StaticResource PosterCardTemplate}" ItemContainerStyle="{StaticResource VeyraRowItemStyle}"
+                                              ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Hidden"
+                                              ScrollViewer.VerticalScrollMode="Disabled" Padding="48,0,48,0">
+                                        <ListView.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <ItemsStackPanel Orientation="Horizontal" />
+                                            </ItemsPanelTemplate>
+                                        </ListView.ItemsPanel>
+                                    </ListView>
+                                </platform:RowScroller>
+                                <platform:RowScroller Visibility="{x:Bind app:Ui.Visible(IsLandscape)}">
+                                    <ListView ItemsSource="{x:Bind Cards}" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnLandscapeCardClick" ContextRequested="OnContinueContextRequested"
+                                              ItemTemplate="{StaticResource LandscapeCardTemplate}" ItemContainerStyle="{StaticResource VeyraRowItemStyle}"
+                                              ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Hidden"
+                                              ScrollViewer.VerticalScrollMode="Disabled" Padding="48,0,48,0">
+                                        <ListView.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <ItemsStackPanel Orientation="Horizontal" />
+                                            </ItemsPanelTemplate>
+                                        </ListView.ItemsPanel>
+                                    </ListView>
+                                </platform:RowScroller>
                             </StackPanel>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>

@@ -106,28 +106,30 @@
 
                 <!-- Seasons and episodes -->
                 <StackPanel Margin="48,28,48,0" Spacing="16" Visibility="{x:Bind app:Ui.Visible(ViewModel.IsSeries), Mode=OneWay}">
-                    <ListView ItemsSource="{x:Bind ViewModel.Seasons}" SelectedItem="{x:Bind ViewModel.SelectedSeason, Mode=TwoWay}"
-                              SelectionMode="Single" ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Hidden"
-                              ScrollViewer.VerticalScrollMode="Disabled">
-                        <ListView.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <ItemsStackPanel Orientation="Horizontal" />
-                            </ItemsPanelTemplate>
-                        </ListView.ItemsPanel>
-                        <ListView.ItemContainerStyle>
-                            <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
-                                <Setter Property="CornerRadius" Value="999" />
-                                <Setter Property="Margin" Value="0,0,8,0" />
-                                <Setter Property="Padding" Value="16,6" />
-                                <Setter Property="MinWidth" Value="0" />
-                            </Style>
-                        </ListView.ItemContainerStyle>
-                        <ListView.ItemTemplate>
-                            <DataTemplate x:DataType="vm:SeasonTab">
-                                <TextBlock Text="{x:Bind Label}" FontWeight="SemiBold" FontSize="14" />
-                            </DataTemplate>
-                        </ListView.ItemTemplate>
-                    </ListView>
+                    <platform:RowScroller>
+                        <ListView ItemsSource="{x:Bind ViewModel.Seasons}" SelectedItem="{x:Bind ViewModel.SelectedSeason, Mode=TwoWay}"
+                                  SelectionMode="Single" ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Hidden"
+                                  ScrollViewer.VerticalScrollMode="Disabled">
+                            <ListView.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <ItemsStackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ListView.ItemsPanel>
+                            <ListView.ItemContainerStyle>
+                                <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                                    <Setter Property="CornerRadius" Value="999" />
+                                    <Setter Property="Margin" Value="0,0,8,0" />
+                                    <Setter Property="Padding" Value="16,6" />
+                                    <Setter Property="MinWidth" Value="0" />
+                                </Style>
+                            </ListView.ItemContainerStyle>
+                            <ListView.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SeasonTab">
+                                    <TextBlock Text="{x:Bind Label}" FontWeight="SemiBold" FontSize="14" />
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+                    </platform:RowScroller>
 
                     <ListView ItemsSource="{x:Bind ViewModel.Episodes}" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnEpisodeClick"
                               ContextRequested="OnEpisodeContextRequested">
@@ -182,31 +184,35 @@
                 <!-- Cast -->
                 <StackPanel Margin="0,36,0,0" Spacing="14" Visibility="{x:Bind app:Ui.Visible(HasCast)}">
                     <TextBlock Text="Cast" Style="{StaticResource VeyraSectionTitleStyle}" Margin="48,0,0,0" />
-                    <ListView ItemsSource="{x:Bind ViewModel.Cast}" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnPersonClick"
-                              ItemTemplate="{StaticResource PersonCardTemplate}" ItemContainerStyle="{StaticResource VeyraRowItemStyle}"
-                              ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Hidden"
-                              ScrollViewer.VerticalScrollMode="Disabled" Padding="48,0">
-                        <ListView.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <ItemsStackPanel Orientation="Horizontal" />
-                            </ItemsPanelTemplate>
-                        </ListView.ItemsPanel>
-                    </ListView>
+                    <platform:RowScroller>
+                        <ListView ItemsSource="{x:Bind ViewModel.Cast}" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnPersonClick"
+                                  ItemTemplate="{StaticResource PersonCardTemplate}" ItemContainerStyle="{StaticResource VeyraRowItemStyle}"
+                                  ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Hidden"
+                                  ScrollViewer.VerticalScrollMode="Disabled" Padding="48,0">
+                            <ListView.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <ItemsStackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ListView.ItemsPanel>
+                        </ListView>
+                    </platform:RowScroller>
                 </StackPanel>
 
                 <!-- More like this -->
                 <StackPanel Margin="0,36,0,0" Spacing="14" Visibility="{x:Bind app:Ui.Visible(HasSimilar)}">
                     <TextBlock Text="More like this" Style="{StaticResource VeyraSectionTitleStyle}" Margin="48,0,0,0" />
-                    <ListView ItemsSource="{x:Bind ViewModel.Similar}" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnSimilarClick"
-                              ItemTemplate="{StaticResource PosterCardTemplate}" ItemContainerStyle="{StaticResource VeyraRowItemStyle}"
-                              ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Hidden"
-                              ScrollViewer.VerticalScrollMode="Disabled" Padding="48,0">
-                        <ListView.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <ItemsStackPanel Orientation="Horizontal" />
-                            </ItemsPanelTemplate>
-                        </ListView.ItemsPanel>
-                    </ListView>
+                    <platform:RowScroller>
+                        <ListView ItemsSource="{x:Bind ViewModel.Similar}" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnSimilarClick"
+                                  ItemTemplate="{StaticResource PosterCardTemplate}" ItemContainerStyle="{StaticResource VeyraRowItemStyle}"
+                                  ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Hidden"
+                                  ScrollViewer.VerticalScrollMode="Disabled" Padding="48,0">
+                            <ListView.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <ItemsStackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ListView.ItemsPanel>
+                        </ListView>
+                    </platform:RowScroller>
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>

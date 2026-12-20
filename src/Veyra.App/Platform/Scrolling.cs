@@ -35,6 +35,9 @@ public static class Scrolling
         }
     }
 
+    /// <summary>The first ScrollViewer in <paramref name="root"/>'s visual tree, the root included.</summary>
+    internal static ScrollViewer? FindScroller(DependencyObject root) => Find(root);
+
     private static ScrollViewer? Find(DependencyObject root)
     {
         if (root is ScrollViewer sv)

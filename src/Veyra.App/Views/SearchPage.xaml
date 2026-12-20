@@ -2,6 +2,7 @@
     x:Class="Veyra.App.Views.SearchPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:platform="using:Veyra.App.Platform"
     xmlns:app="using:Veyra.App"
     Background="{StaticResource VeyraBackgroundBrush}">
 
@@ -13,16 +14,18 @@
 
             <StackPanel Spacing="12" Visibility="{x:Bind app:Ui.Visible(HasPeople)}">
                 <TextBlock Text="People" Style="{StaticResource VeyraSectionTitleStyle}" />
-                <ListView ItemsSource="{x:Bind ViewModel.People}" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnPersonClick"
-                          ItemTemplate="{StaticResource PersonCardTemplate}" ItemContainerStyle="{StaticResource VeyraRowItemStyle}"
-                          ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Hidden"
-                          ScrollViewer.VerticalScrollMode="Disabled">
-                    <ListView.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <ItemsStackPanel Orientation="Horizontal" />
-                        </ItemsPanelTemplate>
-                    </ListView.ItemsPanel>
-                </ListView>
+                <platform:RowScroller>
+                    <ListView ItemsSource="{x:Bind ViewModel.People}" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnPersonClick"
+                              ItemTemplate="{StaticResource PersonCardTemplate}" ItemContainerStyle="{StaticResource VeyraRowItemStyle}"
+                              ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Hidden"
+                              ScrollViewer.VerticalScrollMode="Disabled">
+                        <ListView.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <ItemsStackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ListView.ItemsPanel>
+                    </ListView>
+                </platform:RowScroller>
             </StackPanel>
 
             <StackPanel Spacing="12">
