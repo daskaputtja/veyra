@@ -58,7 +58,7 @@ public static class DeviceProfile
             containers = Containers,
             max_resolution = "4320p",
             hdr = env.DisplayHdrEnabled,
-            hdr_details = new { hdr10 = true, hdr10_plus = true, hlg = true },
+            hdr_details = new { hdr10 = true, hdr10_plus = true, hlg = true, dolby_vision_profiles = Array.Empty<int>() },
         };
     }
 
@@ -132,11 +132,11 @@ public static class DeviceProfile
             },
             output = new
             {
-                hdr_details = new { hdr10 = hdr, hdr10_plus = hdr, hlg = hdr },
+                hdr_details = new { hdr10 = hdr, hdr10_plus = hdr, hlg = hdr, dolby_vision_profiles = Array.Empty<int>() },
                 display = new
                 {
                     hdr_evidence = "exact",
-                    hdr_types = new { hdr10 = hdr, hlg = hdr },
+                    hdr_types = new { hdr10 = hdr, hdr10_plus = hdr, hlg = hdr, dolby_vision_profiles = Array.Empty<int>() },
                     display_id = env.DisplayId is null ? null : Clip(env.DisplayId, 64),
                 },
                 sink_type = env.AudioSinkType,

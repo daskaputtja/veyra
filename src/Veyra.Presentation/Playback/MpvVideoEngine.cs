@@ -1,0 +1,188 @@
+using Veyra.Core.Playback;
+using Veyra.Mpv;
+
+namespace Veyra.Presentation.Playback;
+
+/// <summary>
+/// Adapts <see cref="MpvPlayer"/> to the playback controller. Track selections requested before
+/// the file has loaded are held and applied once mpv knows the file's tracks.
+/// </summary>
+public sealed class MpvVideoEngine : IVideoEngine, IDisposable
+{
+    private readonly object _lock = new();
+    private readonly List<Action> _pending = [];
+    private bool _fileLoaded;
+    private bool _endRaised;
+    private double _position;
+    private bool _paused;
+
+    public MpvVideoEngine(MpvPlayer player)
+    {
+        Player = player ?? throw new ArgumentNullException(nameof(player));
+        Player.FileLoaded += OnFileLoaded;
+        Player.PlaybackRestarted += OnRestarted;
+        Player.EndFile += OnEndFile;
+        Player.PropertyChanged += OnPropertyChanged;
+    }
+
+    public MpvPlayer Player { get; }
+
+    public double Position => _position;
+
+    public bool IsPaused => _paused;
+
+    /// <summary>True while mpv waits for network data.</summary>
+    public bool IsBuffering { get; private set; }
+
+    public event EventHandler? Started;
+
+    public event EventHandler? EndOfMedia;
+
+    public event EventHandler<string>? Failed;
+
+    public event EventHandler<bool>? PausedChanged;
+
+    /// <summary>Raised on every time-pos update (player seconds).</summary>
+    public event EventHandler<double>? PositionChanged;
+
+    public event EventHandler<bool>? BufferingChanged;
+
+    public void Load(Uri url, double playerStartSeconds)
+    {
+        lock (_lock)
+        {
+            _fileLoaded = false;
+            _endRaised = false;
+            _pending.Clear();
+        }
+
+        Player.Load(url, startSeconds: playerStartSeconds);
+    }
+
+    public void SetPaused(bool paused) => Player.SetProperty("pause", paused);
+
+    public void Seek(double playerSeconds) =>
+        Player.CommandAsync("seek", Math.Max(0, playerSeconds).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture), "absolute");
+
+    public void SelectAudioOrdinal(int ordinal) => WhenLoaded(() =>
+    {
+        // Silo numbers audio streams in file order; mpv's ff-index keeps that order.
+        MpvTrack? track = Player.GetTracks()
+            .Where(t => t.Type == "audio" && !t.IsExternal)
+            .OrderBy(t => t.FfIndex ?? t.Id)
+            .ElementAtOrDefault(ordinal);
+        if (track is not null)
+        {
+            Player.SetProperty("aid", track.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+    });
+
+    public void SelectEmbeddedSubtitle(int ffmpegStreamIndex) => WhenLoaded(() =>
+    {
+        MpvTrack? track = Player.GetTracks().FirstOrDefault(t => t.Type == "sub" && t.FfIndex == ffmpegStreamIndex);
+        if (track is not null)
+        {
+            Player.SetProperty("sid", track.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+    });
+
+    public void AddSubtitleFile(string path, string? title, string? language, double delaySeconds) => WhenLoaded(() =>
+    {
+        Player.SetProperty("sub-delay", delaySeconds);
+        Player.Command("sub-add", path, "select", title ?? "Subtitles", language ?? string.Empty);
+    });
+
+    public void SubtitlesOff() => WhenLoaded(() => Player.SetProperty("sid", "no"));
+
+    public void Unload()
+    {
+        lock (_lock)
+        {
+            _pending.Clear();
+            _fileLoaded = false;
+        }
+
+        Player.CommandAsync("stop");
+    }
+
+    public void Dispose()
+    {
+        Player.FileLoaded -= OnFileLoaded;
+        Player.PlaybackRestarted -= OnRestarted;
+        Player.EndFile -= OnEndFile;
+        Player.PropertyChanged -= OnPropertyChanged;
+    }
+
+    private void WhenLoaded(Action action)
+    {
+        lock (_lock)
+        {
+            if (!_fileLoaded)
+            {
+                _pending.Add(action);
+                return;
+            }
+        }
+
+        action();
+    }
+
+    private void OnFileLoaded(object? sender, EventArgs e)
+    {
+        List<Action> pending;
+        lock (_lock)
+        {
+            _fileLoaded = true;
+            pending = [.. _pending];
+            _pending.Clear();
+        }
+
+        foreach (Action action in pending)
+        {
+            action();
+        }
+    }
+
+    private void OnRestarted(object? sender, EventArgs e) => Started?.Invoke(this, EventArgs.Empty);
+
+    private void OnEndFile(object? sender, MpvEndFileEventArgs e)
+    {
+        if (e.Reason == MpvEndFileReason.Error)
+        {
+            Failed?.Invoke(this, e.ErrorText ?? "The stream could not be played.");
+        }
+    }
+
+    private void OnPropertyChanged(object? sender, MpvPropertyChangedEventArgs e)
+    {
+        switch (e.Name)
+        {
+            case MpvProperties.TimePosition when e.Value is double t:
+                _position = t;
+                PositionChanged?.Invoke(this, t);
+                break;
+            case MpvProperties.Pause when e.Value is bool p:
+                _paused = p;
+                PausedChanged?.Invoke(this, p);
+                break;
+            case MpvProperties.PausedForCache when e.Value is bool b:
+                IsBuffering = b;
+                BufferingChanged?.Invoke(this, b);
+                break;
+            case MpvProperties.EofReached when e.Value is true:
+                bool raise;
+                lock (_lock)
+                {
+                    raise = !_endRaised && _fileLoaded;
+                    _endRaised = true;
+                }
+
+                if (raise)
+                {
+                    EndOfMedia?.Invoke(this, EventArgs.Empty);
+                }
+
+                break;
+        }
+    }
+}

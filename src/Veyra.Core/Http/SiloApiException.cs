@@ -111,12 +111,15 @@ public sealed class SiloApiException : Exception
         ProblemCodes.ClientUpgradeRequired => "This server needs a newer version of Veyra.",
         ProblemCodes.RateLimited when RetryAfter is { } wait =>
             $"Too many attempts. Try again in {Math.Max(1, (int)Math.Ceiling(wait.TotalMinutes))} minute(s).",
+        ProblemCodes.ValidationFailed when Problem?.Errors is { Count: > 0 } errors =>
+            string.Join("; ", errors.Select(e => $"{e.Location}: {e.Detail ?? e.Code}")),
         _ when !string.IsNullOrWhiteSpace(Problem?.Detail) => Problem!.Detail!,
         _ => GenericMessage(Status),
     };
 
     private static string BuildMessage(HttpStatusCode status, SiloProblem? problem) =>
-        $"Silo API {(int)status} {problem?.Code}: {problem?.Detail ?? GenericMessage(status)}";
+        $"Silo API {(int)status} {problem?.Code}: {problem?.Detail ?? GenericMessage(status)}" +
+        (problem?.Errors is { Count: > 0 } errors ? " [" + string.Join("; ", errors.Select(e => $"{e.Location} {e.Code}: {e.Detail}")) + "]" : string.Empty);
 
     private static string GenericMessage(HttpStatusCode status) => (int)status switch
     {

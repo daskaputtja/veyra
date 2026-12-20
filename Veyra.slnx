@@ -2,9 +2,11 @@
   <Folder Name="/src/">
     <Project Path="src/Veyra.Core/Veyra.Core.csproj" />
     <Project Path="src/Veyra.Mpv/Veyra.Mpv.csproj" />
+    <Project Path="src/Veyra.Presentation/Veyra.Presentation.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Veyra.Core.Tests/Veyra.Core.Tests.csproj" />
+    <Project Path="tests/Veyra.Integration.Tests/Veyra.Integration.Tests.csproj" />
     <Project Path="tests/Veyra.Mpv.Tests/Veyra.Mpv.Tests.csproj" />
   </Folder>
 </Solution>
