@@ -34,7 +34,6 @@ public sealed partial class MainWindow : Window, INavigator
         AppWindow.Closing += (_, _) => SaveBounds();
         Session.SignedOut += (_, _) => UiThread.Post(ShowOnboarding);
         Session.ProfileLocked += (_, _) => UiThread.Post(ShowOnboarding);
-        ShowOnboarding();
     }
 
     public UiDispatcher UiThread { get; }

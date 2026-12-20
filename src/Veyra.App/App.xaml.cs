@@ -51,6 +51,8 @@ public partial class App : Application
         Session = new AppSession(identity, secrets, settings);
         MainWindow = new MainWindow();
         Device.Attach(MainWindow);
+        // Pages read App.MainWindow, so the first page opens only once it is assigned.
+        MainWindow.ShowOnboarding();
         MainWindow.Activate();
     }
 
