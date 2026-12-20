@@ -62,6 +62,9 @@ jobs:
           dotnet build tests/Veyra.Mpv.Tests -c Release
           Copy-Item src/Veyra.App/native/libmpv-2.dll tests/Veyra.Mpv.Tests/bin/Release/net10.0/
           dotnet test tests/Veyra.Mpv.Tests -c Release --no-build --filter "FullyQualifiedName~ReportsApiVersion2|FullyQualifiedName~FormatsAndEscapesHeaders"
+      - name: Native window tests (player close crash regression)
+        shell: pwsh
+        run: dotnet test tests/Veyra.Windows.Tests -c Release --logger "console;verbosity=normal"
       - name: Publish Veyra (win-x64, self-contained)
         shell: pwsh
         run: >

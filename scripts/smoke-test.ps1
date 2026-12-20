@@ -42,3 +42,29 @@ Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $started }
   ForEach-Object { "[$($_.ProviderName)] $($_.Message)" } | Tee-Object -FilePath (Join-Path $OutDir 'events.txt')
 if (-not $alive) { throw "Veyra exited during start-up." }
 if ((Test-Path $log) -and (Select-String -Path $log -Pattern 'FATAL|Unhandled' -Quiet)) { throw "Veyra reported an error during start-up (see veyra.log above)." }
+
+# ---- Player close smoke test ----
+# Every crash so far happened while closing the player (natively, so the process just vanished). Veyra drives
+# its real windows through those paths itself with --smoke-player and must then exit cleanly on its own.
+"---- Player close smoke test ----"
+if (Test-Path $log) { Remove-Item $log }
+$started = Get-Date
+$p = Start-Process -FilePath $exe -ArgumentList '--smoke-player' -PassThru -WorkingDirectory (Split-Path $exe)
+$null = $p.Handle  # Without touching the handle first, PowerShell can't report the exit code later.
+$exited = $p.WaitForExit(90000)
+if (-not $exited) { Stop-Process -Id $p.Id -Force }
+if (Test-Path $log) { Copy-Item $log (Join-Path $OutDir 'veyra-smoke-player.log'); "---- veyra.log ----"; Get-Content $log }
+$events = Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $started } -ErrorAction SilentlyContinue |
+  Where-Object { $_.Message -match 'Veyra' -or $_.ProviderName -in '.NET Runtime', 'Application Error', 'Windows Error Reporting' }
+$events | ForEach-Object { "[$($_.ProviderName)] $($_.Message)" } | Tee-Object -FilePath (Join-Path $OutDir 'events-smoke-player.txt')
+if (-not $exited) { throw "Veyra didn't exit within 90 s of the player close smoke test." }
+"Exit code: $($p.ExitCode)"
+if ($p.ExitCode -ne 0) { throw ("Veyra crashed during the player close smoke test (exit code 0x{0:X8})." -f $p.ExitCode) }
+if (-not (Test-Path $log) -or -not (Select-String -Path $log -Pattern 'Smoke: closing the app with the player open' -SimpleMatch -Quiet)) {
+  throw "The player close smoke test didn't run to the end (see veyra.log above)."
+}
+if (Select-String -Path $log -Pattern 'FATAL|Unhandled|Unobserved' -Quiet) { throw "Veyra reported an error during the player close smoke test (see veyra.log above)." }
+if ($events | Where-Object { $_.ProviderName -in 'Application Error', '.NET Runtime' -and $_.Message -match 'Veyra' }) {
+  throw "Windows recorded a Veyra crash during the player close smoke test (see the events above)."
+}
+"Player close smoke test passed."

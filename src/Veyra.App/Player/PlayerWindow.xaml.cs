@@ -199,6 +199,18 @@ public sealed partial class PlayerWindow : Window
             Diagnostics.Log("mpv init failed: " + ex);
             ViewModel.ErrorMessage = "The video engine couldn't start: " + ex.Message;
         }
+#pragma warning disable CA1031 // Nothing awaits this start-up, so a failure here would vanish unseen; show it instead.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            Diagnostics.Log("Player: start failed: " + ex);
+            ViewModel.ErrorMessage = "Playback couldn't start: " + ex.Message;
+        }
+
+        if (_closing)
+        {
+            return;
+        }
 
         Surface.Focus(FocusState.Programmatic);
         ShowControls();

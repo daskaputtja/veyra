@@ -8,5 +8,6 @@
     <Project Path="tests/Veyra.Core.Tests/Veyra.Core.Tests.csproj" />
     <Project Path="tests/Veyra.Integration.Tests/Veyra.Integration.Tests.csproj" />
     <Project Path="tests/Veyra.Mpv.Tests/Veyra.Mpv.Tests.csproj" />
+    <Project Path="tests/Veyra.Windows.Tests/Veyra.Windows.Tests.csproj" />
   </Folder>
 </Solution>

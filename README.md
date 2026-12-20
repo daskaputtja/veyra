@@ -63,6 +63,8 @@ dotnet test tests/Veyra.Mpv.Tests      # needs libmpv and ffmpeg
 tools/check-app-csharp.sh              # type-checks the WinUI app's C# without the XAML compiler
 ```
 
+`tests/Veyra.Windows.Tests` covers the player's native video window and only does anything on Windows.
+
 Integration tests run against a real Silo server when `VEYRA_LIVE_SERVER` is set (see
 `tests/Veyra.Integration.Tests`).
 

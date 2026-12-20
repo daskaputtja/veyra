@@ -63,6 +63,12 @@ public partial class App : Application
         // Pages read App.MainWindow, so the first page opens only once it is assigned.
         MainWindow.ShowOnboarding();
         MainWindow.Activate();
+        if (Environment.GetCommandLineArgs().Contains(MainWindow.SmokePlayerArgument, StringComparer.Ordinal))
+        {
+            _ = MainWindow.RunPlayerSmokeTestAsync();
+            return;
+        }
+
         if (Session.Preferences.AutoUpdate && Updates.State != UpdateState.NotInstalled)
         {
             // A quiet check shortly after start, then every few hours while Veyra stays open.

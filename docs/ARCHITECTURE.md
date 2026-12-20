@@ -41,5 +41,6 @@ Veyra.App (WinUI 3)            pages, theme, player window, Win32 video surface,
 | Subtitle default rules | Silo's conformance file (CI) |
 | libmpv bindings | `Veyra.Mpv.Tests`: real libmpv, generated media |
 | End to end | `Veyra.Integration.Tests`: real Silo server built from source, real libmpv |
+| Player video surface (Win32 window ownership) | `Veyra.Windows.Tests`: real windows, Windows CI only |
 | WinUI C# | `tools/check-app-csharp.sh` on Linux; full XAML build on Windows CI |
 | WinUI visuals and the player window | **Hands-on testing on Windows** (not automated yet) |
