@@ -4,6 +4,7 @@
     <Project Path="src/Veyra.Mpv/Veyra.Mpv.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Veyra.Core.Tests/Veyra.Core.Tests.csproj" />
     <Project Path="tests/Veyra.Mpv.Tests/Veyra.Mpv.Tests.csproj" />
   </Folder>
 </Solution>
