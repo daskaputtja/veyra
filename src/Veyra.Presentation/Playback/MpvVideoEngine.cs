@@ -36,6 +36,54 @@ public sealed class MpvVideoEngine : IVideoEngine, IDisposable
     /// <summary>True while mpv waits for network data.</summary>
     public bool IsBuffering { get; private set; }
 
+    public bool IsStalled => IsBuffering;
+
+    public void SetRate(double rate)
+    {
+        try
+        {
+            Player.SetProperty("speed", Math.Clamp(rate, 0.25, 4));
+        }
+        catch (MpvException)
+        {
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+    }
+
+    public bool IsBuffered(double playerSeconds)
+    {
+        try
+        {
+            string? json = Player.GetString("demuxer-cache-state");
+            if (string.IsNullOrEmpty(json))
+            {
+                return false;
+            }
+
+            using var doc = System.Text.Json.JsonDocument.Parse(json);
+            if (!doc.RootElement.TryGetProperty("seekable-ranges", out var ranges))
+            {
+                return false;
+            }
+
+            foreach (var range in ranges.EnumerateArray())
+            {
+                if (range.TryGetProperty("start", out var a) && range.TryGetProperty("end", out var b) &&
+                    playerSeconds >= a.GetDouble() && playerSeconds <= b.GetDouble())
+                {
+                    return true;
+                }
+            }
+        }
+        catch (Exception ex) when (ex is MpvException or ObjectDisposedException or System.Text.Json.JsonException or InvalidOperationException)
+        {
+        }
+
+        return false;
+    }
+
     public event EventHandler? Started;
 
     public event EventHandler? EndOfMedia;

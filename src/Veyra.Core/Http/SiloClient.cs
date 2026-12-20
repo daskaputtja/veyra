@@ -220,8 +220,13 @@ public sealed class SiloClient : IDisposable
     }
 
     /// <summary>Sends a request and returns the successful response; the caller disposes it.</summary>
+    public Task<HttpResponseMessage> SendRawAsync(HttpMethod method, string path, object? body, AuthMode auth,
+        bool singleAttempt, CancellationToken cancellationToken = default) =>
+        SendRawAsync(method, path, body, auth, singleAttempt, null, cancellationToken);
+
+    /// <summary>As above, with extra request headers (e.g. a room proof).</summary>
     public async Task<HttpResponseMessage> SendRawAsync(HttpMethod method, string path, object? body, AuthMode auth,
-        bool singleAttempt, CancellationToken cancellationToken = default)
+        bool singleAttempt, IReadOnlyDictionary<string, string>? extraHeaders, CancellationToken cancellationToken)
     {
         if (auth != AuthMode.None)
         {
@@ -229,7 +234,7 @@ public sealed class SiloClient : IDisposable
         }
 
         string? sentToken = Tokens?.AccessToken;
-        HttpResponseMessage response = await SendOnceAsync(method, path, body, auth, cancellationToken).ConfigureAwait(false);
+        HttpResponseMessage response = await SendOnceAsync(method, path, body, auth, cancellationToken, extraHeaders).ConfigureAwait(false);
 
         if (response.StatusCode == HttpStatusCode.Unauthorized && auth != AuthMode.None && !singleAttempt)
         {
@@ -240,14 +245,14 @@ public sealed class SiloClient : IDisposable
                     new SiloProblem { Type = ProblemCodes.SessionExpired, Detail = "Your session has ended. Sign in again." });
             }
 
-            response = await SendOnceAsync(method, path, body, auth, cancellationToken).ConfigureAwait(false);
+            response = await SendOnceAsync(method, path, body, auth, cancellationToken, extraHeaders).ConfigureAwait(false);
         }
         else if (response.StatusCode == HttpStatusCode.ServiceUnavailable && !singleAttempt &&
                  RetryAfter(response) is { } wait && wait <= MaxAutoRetryAfter)
         {
             response.Dispose();
             await Task.Delay(wait, _time, cancellationToken).ConfigureAwait(false);
-            response = await SendOnceAsync(method, path, body, auth, cancellationToken).ConfigureAwait(false);
+            response = await SendOnceAsync(method, path, body, auth, cancellationToken, extraHeaders).ConfigureAwait(false);
         }
 
         if (response.IsSuccessStatusCode)
@@ -399,7 +404,7 @@ public sealed class SiloClient : IDisposable
     }
 
     private async Task<HttpResponseMessage> SendOnceAsync(HttpMethod method, string path, object? body, AuthMode auth,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, IReadOnlyDictionary<string, string>? extraHeaders = null)
     {
         using var request = new HttpRequestMessage(method, BuildUri(path));
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
@@ -422,6 +427,11 @@ public sealed class SiloClient : IDisposable
             {
                 request.Headers.TryAddWithoutValidation("X-Profile-Token", profile.ProfileToken);
             }
+        }
+
+        foreach (KeyValuePair<string, string> header in extraHeaders ?? new Dictionary<string, string>())
+        {
+            request.Headers.TryAddWithoutValidation(header.Key, header.Value);
         }
 
         if (body is not null)

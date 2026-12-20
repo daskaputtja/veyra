@@ -21,6 +21,12 @@ public sealed record PlayRequest(string ContentId)
     public string QualityPreference { get; init; } = "auto";
 
     public int? BandwidthCapKbps { get; init; }
+
+    /// <summary>Load and hold paused (Watch Party: nothing plays until the room says so).</summary>
+    public bool StartPaused { get; init; }
+
+    /// <summary>Never fall back to another version of the title (Watch Party pins the room's file).</summary>
+    public bool PinFile { get; init; }
 }
 
 public enum PlaybackState
@@ -331,6 +337,16 @@ public sealed class PlaybackController : IAsyncDisposable
         if (_request.BandwidthCapKbps is { } cap)
         {
             body["bandwidth_cap_kbps"] = cap;
+        }
+
+        if (_request.PinFile && _capabilities.Has("fixed_media_file_v1"))
+        {
+            body["allow_alternate_versions"] = false;
+        }
+
+        if (_request.StartPaused)
+        {
+            _engine.SetPaused(true);
         }
 
         PlaybackDecision decision = await _api.StartAsync(body, cancellationToken).ConfigureAwait(false);

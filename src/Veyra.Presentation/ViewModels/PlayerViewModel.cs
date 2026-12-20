@@ -278,6 +278,7 @@ public sealed partial class PlayerViewModel : ViewModelBase, IAsyncDisposable
         options.Extra["tone-mapping"] = "auto";
         options.Extra["volume"] = prefs.PlayerVolume.ToString("0", CultureInfo.InvariantCulture);
         options.Extra["volume-max"] = "130";
+        options.Extra["audio-pitch-correction"] = "yes";
         options.Extra["screenshot-directory"] = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
         if (prefs.AudioPassthrough)
         {

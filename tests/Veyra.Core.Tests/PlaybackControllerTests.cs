@@ -344,6 +344,14 @@ internal sealed class FakeEngine : IVideoEngine
 
     public void Unload() => Unloaded = true;
 
+    public bool IsStalled { get; set; }
+
+    public double Rate { get; private set; } = 1;
+
+    public void SetRate(double rate) => Rate = rate;
+
+    public bool IsBuffered(double playerSeconds) => false;
+
     public void RaiseStarted() => Started?.Invoke(this, EventArgs.Empty);
 
     public void RaiseFailed(string message) => Failed?.Invoke(this, message);

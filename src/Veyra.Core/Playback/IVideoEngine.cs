@@ -37,4 +37,13 @@ public interface IVideoEngine
     void SubtitlesOff();
 
     void Unload();
+
+    /// <summary>True while playback waits for data.</summary>
+    bool IsStalled { get; }
+
+    /// <summary>Playback speed (Watch Party uses tiny changes to stay in sync).</summary>
+    void SetRate(double rate);
+
+    /// <summary>True when <paramref name="playerSeconds"/> is already in the buffer (seeking there is instant).</summary>
+    bool IsBuffered(double playerSeconds);
 }
