@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Shapes;
 using Veyra.App.Platform;
 using Veyra.Core.Playback;
 using Veyra.Mpv;
+using Veyra.Presentation.Playback;
 using Veyra.Presentation.Services;
 using Veyra.Presentation.ViewModels;
 using Windows.System;
@@ -54,6 +55,10 @@ public sealed partial class PlayerWindow : Window
         ViewModel = new PlayerViewModel(App.Session, owner, owner.UiThread, App.Device);
         InitializeComponent();
         _hwnd = WindowNative.GetWindowHandle(this);
+
+        // HDR and refresh-rate switching for the monitor this window is on (Settings decide whether any happens).
+        ViewModel.Display = new DisplayMatcher(new WindowsDisplayControl(_hwnd), () => App.Session.Preferences, Diagnostics.Log);
+        AppDomain.CurrentDomain.ProcessExit += OnProcessExit;
 
         SystemBackdrop = new WinUIEx.TransparentTintBackdrop();
         ExtendsContentIntoTitleBar = true;
@@ -202,8 +207,18 @@ public sealed partial class PlayerWindow : Window
         _mpv?.Dispose();
         _mpv = null;
         _video.Dispose();
+
+        // Only now, with mpv and the video window gone, put the display back (refresh rate, HDR).
+        ViewModel.RestoreDisplay();
+        AppDomain.CurrentDomain.ProcessExit -= OnProcessExit;
         Diagnostics.Log("Player: closed");
     }
+
+    /// <summary>
+    /// If Veyra exits before the close above finishes (the main window closed with the player open), still put
+    /// the display back: Windows drops a temporary refresh rate with the process, but not the HDR switch.
+    /// </summary>
+    private void OnProcessExit(object? sender, EventArgs e) => ViewModel.RestoreDisplay();
 
     // ---- controls visibility ----
 

@@ -86,6 +86,32 @@ public interface IDeviceInfo
     string CacheDirectory { get; }
 }
 
+/// <summary>The display the player is on, as the platform reports it.</summary>
+public sealed record DisplayStatus(
+    string DeviceName,
+    DisplayMode Current,
+    IReadOnlyList<DisplayMode> Modes,
+    bool HdrSupported,
+    bool HdrOn);
+
+/// <summary>
+/// Changes the refresh rate and HDR state of the display a player window is on. Every call is best effort:
+/// failures return false (or null) and never throw, because a display that can't switch must still play.
+/// </summary>
+public interface IDisplayControl
+{
+    /// <summary>The display the player is on now, or null if it can't be read.</summary>
+    DisplayStatus? Query();
+
+    /// <summary>Switches to <paramref name="mode"/> for this session only (never saved as the desktop mode).</summary>
+    bool SetMode(string deviceName, DisplayMode mode);
+
+    /// <summary>Returns the display to its saved desktop mode.</summary>
+    bool RestoreMode(string deviceName);
+
+    bool SetHdr(string deviceName, bool enabled);
+}
+
 /// <summary>Local, device-only preferences.</summary>
 public sealed record LocalPreferences
 {
@@ -113,6 +139,12 @@ public sealed record LocalPreferences
     public double PlayerVolume { get; init; } = 100;
 
     public bool StartPlayerFullScreen { get; init; }
+
+    /// <summary>Switch the display's refresh rate to suit each video (a <see cref="Veyra.Core.Playback.RefreshRateMatching"/> name).</summary>
+    public string RefreshRateMatching { get; init; } = nameof(Veyra.Core.Playback.RefreshRateMatching.Off);
+
+    /// <summary>Turn Windows HDR on for HDR videos (an <see cref="Veyra.Core.Playback.HdrSwitching"/> name).</summary>
+    public string HdrSwitching { get; init; } = nameof(Veyra.Core.Playback.HdrSwitching.Off);
 
     public SubtitleStyle Subtitles { get; init; } = new();
 

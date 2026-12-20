@@ -32,7 +32,10 @@ public sealed class WindowsDeviceInfo : IDeviceInfo
         "speaker",
         null);
 
-    /// <summary>True when Windows HDR is on for the monitor the main window is on.</summary>
+    /// <summary>
+    /// True when Windows HDR is on for the monitor the main window is on, or when the player will turn it on
+    /// for HDR videos (Settings → Windows HDR) and that monitor can do HDR.
+    /// </summary>
     private bool IsHdrOn()
     {
         try
@@ -43,7 +46,10 @@ public sealed class WindowsDeviceInfo : IDeviceInfo
             }
 
             var display = Microsoft.Graphics.Display.DisplayInformation.CreateForWindowId(_window.AppWindow.Id);
-            return display.GetAdvancedColorInfo().CurrentAdvancedColorKind == Microsoft.Graphics.Display.DisplayAdvancedColorKind.HighDynamicRange;
+            var color = display.GetAdvancedColorInfo();
+            const Microsoft.Graphics.Display.DisplayAdvancedColorKind hdr = Microsoft.Graphics.Display.DisplayAdvancedColorKind.HighDynamicRange;
+            return color.CurrentAdvancedColorKind == hdr ||
+                   (App.Session.Preferences.HdrSwitching == nameof(HdrSwitching.Auto) && color.IsAdvancedColorKindAvailable(hdr));
         }
 #pragma warning disable CA1031 // HDR detection is best effort; SDR is the safe answer.
         catch (Exception)

@@ -91,6 +91,12 @@ public sealed class PlaybackController : IAsyncDisposable
 
     public event EventHandler? Ended;
 
+    /// <summary>
+    /// Runs before the engine loads a new stream, with the plan it will play: the moment to set the display up
+    /// (HDR, refresh rate) without disturbing playback. It must not throw; the engine waits for it.
+    /// </summary>
+    public Func<PlaybackPlan, CancellationToken, Task>? BeforeLoad { get; set; }
+
     public PlaybackState State { get; private set; } = PlaybackState.Idle;
 
     public WatchDetail? Watch { get; private set; }
@@ -451,6 +457,11 @@ public sealed class PlaybackController : IAsyncDisposable
 
         if (forceReload || !sameStream)
         {
+            if (BeforeLoad is { } beforeLoad)
+            {
+                await beforeLoad(next, cancellationToken).ConfigureAwait(false);
+            }
+
             double start = currentSource is { } source ? next.Timeline.ToPlayer(source) : next.Timeline.PlayerStartSeconds;
             _engine.Load(streamUrl, Math.Max(0, start));
         }

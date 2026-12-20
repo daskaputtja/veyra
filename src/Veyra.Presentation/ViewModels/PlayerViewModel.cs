@@ -299,6 +299,12 @@ public sealed partial class PlayerViewModel : ViewModelBase, IAsyncDisposable
         return options;
     }
 
+    /// <summary>Sets the display up for each video (HDR, refresh rate); null where the platform can't. Set before starting.</summary>
+    public DisplayMatcher? Display { get; set; }
+
+    /// <summary>Puts back any display change the player made. Safe to call more than once.</summary>
+    public void RestoreDisplay() => Display?.Restore();
+
     /// <summary>True while this player follows a Watch Party room.</summary>
     [ObservableProperty]
     public partial bool IsParty { get; set; }
@@ -345,6 +351,11 @@ public sealed partial class PlayerViewModel : ViewModelBase, IAsyncDisposable
 
         ApplySubtitleStyle(_session.Preferences.Subtitles);
         _controller = new PlaybackController(_session.Playback, _engine, _device.Current, _device.CacheDirectory);
+        if (Display is { } display)
+        {
+            _controller.BeforeLoad = display.PrepareAsync;
+        }
+
         _controller.PlanChanged += (_, plan) => _ui.Post(() => OnPlanChanged(plan));
         _controller.FatalError += (_, message) => _ui.Post(() => ErrorMessage = message);
         _controller.Ended += (_, _) => _ui.Post(OnEnded);

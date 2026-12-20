@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Veyra.Core.Catalog;
 using Veyra.Core.Http;
 using Veyra.Core.Models;
+using Veyra.Core.Playback;
 using Veyra.Presentation.Services;
 
 namespace Veyra.Presentation.ViewModels;
@@ -774,6 +775,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
         SeekStepSeconds = p.SeekStepSeconds;
         MaxBitrate = BitrateOptions.FirstOrDefault(o => o.Kbps == p.MaxBitrateKbps) ?? BitrateOptions[0];
         StartFullScreen = p.StartPlayerFullScreen;
+        RefreshRateMode = RefreshRateModes.FirstOrDefault(c => c.Value == p.RefreshRateMatching) ?? RefreshRateModes[0];
+        HdrMode = HdrModes.FirstOrDefault(c => c.Value == p.HdrSwitching) ?? HdrModes[0];
         SubtitleStyle st = p.Subtitles;
         SubtitleSize = SubtitleSizes.FirstOrDefault(o => o.Value == st.SizePercent) ?? SubtitleSizes[2];
         SubtitleColor = SubtitleColors.FirstOrDefault(o => o.Value == st.Color) ?? SubtitleColors[0];
@@ -876,6 +879,29 @@ public sealed partial class SettingsViewModel : ViewModelBase
         new("never", "Don't offer"),
     ];
 
+    public IReadOnlyList<Choice<string>> RefreshRateModes { get; } =
+    [
+        new(nameof(RefreshRateMatching.Off), "Off"),
+        new(nameof(RefreshRateMatching.ExactRate), "Match the video (TVs)"),
+        new(nameof(RefreshRateMatching.HighestMultiple), "Highest matching rate (monitors)"),
+    ];
+
+    public IReadOnlyList<Choice<string>> HdrModes { get; } =
+    [
+        new(nameof(HdrSwitching.Off), "Leave as it is"),
+        new(nameof(HdrSwitching.Auto), "Turn on for HDR videos"),
+    ];
+
+    [ObservableProperty]
+    public partial Choice<string> RefreshRateMode { get; set; }
+
+    [ObservableProperty]
+    public partial Choice<string> HdrMode { get; set; }
+
+    partial void OnRefreshRateModeChanged(Choice<string> value) => Save();
+
+    partial void OnHdrModeChanged(Choice<string> value) => Save();
+
     private Choice<string> SkipChoice(string? value) => SkipModes.FirstOrDefault(c => c.Value == value) ?? SkipModes[0];
 
     [ObservableProperty]
@@ -949,7 +975,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     private void Save()
     {
-        if (MaxBitrate is null || IntroSkipMode is null || RecapSkipMode is null || CreditsSkipMode is null)
+        if (MaxBitrate is null || IntroSkipMode is null || RecapSkipMode is null || CreditsSkipMode is null ||
+            RefreshRateMode is null || HdrMode is null)
         {
             return;
         }
@@ -966,6 +993,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
             SeekStepSeconds = Math.Clamp(SeekStepSeconds, 5, 60),
             MaxBitrateKbps = MaxBitrate.Kbps,
             StartPlayerFullScreen = StartFullScreen,
+            RefreshRateMatching = RefreshRateMode.Value,
+            HdrSwitching = HdrMode.Value,
         });
     }
 }

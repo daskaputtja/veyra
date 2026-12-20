@@ -98,6 +98,26 @@
                 <ToggleSwitch Grid.Column="1" IsOn="{x:Bind ViewModel.StartFullScreen, Mode=TwoWay}" OnContent="" OffContent="" MinWidth="0" />
             </Grid>
 
+            <TextBlock Text="DISPLAY" Style="{StaticResource VeyraCaptionCapsStyle}" Margin="0,22,0,6" />
+            <Grid Style="{StaticResource SettingCard}">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="Match refresh rate to the video" FontWeight="SemiBold" />
+                    <TextBlock Text="Switches the screen to a rate that fits the video (24 Hz or 120 Hz for films) so motion is smooth. The screen may go dark for a moment when a video starts. Your usual rate comes back when the player closes." Style="{StaticResource VeyraMetaStyle}" TextWrapping="Wrap" />
+                </StackPanel>
+                <ComboBox Grid.Column="1" MinWidth="240" VerticalAlignment="Center" DisplayMemberPath="Label"
+                          ItemsSource="{x:Bind ViewModel.RefreshRateModes}" SelectedItem="{x:Bind ViewModel.RefreshRateMode, Mode=TwoWay}" />
+            </Grid>
+            <Grid Style="{StaticResource SettingCard}">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="Windows HDR" FontWeight="SemiBold" />
+                    <TextBlock Text="Turns Windows HDR on for HDR10, HLG and Dolby Vision videos on an HDR screen, and off again afterwards. Left as it is, HDR videos are tone-mapped when HDR is off." Style="{StaticResource VeyraMetaStyle}" TextWrapping="Wrap" />
+                </StackPanel>
+                <ComboBox Grid.Column="1" MinWidth="240" VerticalAlignment="Center" DisplayMemberPath="Label"
+                          ItemsSource="{x:Bind ViewModel.HdrModes}" SelectedItem="{x:Bind ViewModel.HdrMode, Mode=TwoWay}" />
+            </Grid>
+
             <TextBlock Text="SUBTITLES" Style="{StaticResource VeyraCaptionCapsStyle}" Margin="0,22,0,6" />
             <Border CornerRadius="10" Height="150" BorderBrush="{StaticResource VeyraHairlineBrush}" BorderThickness="1">
                 <Border.Background>

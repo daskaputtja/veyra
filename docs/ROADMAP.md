@@ -15,7 +15,8 @@ matters most for watching films and series on a Windows PC.
 - [x] Audio, subtitle and quality switching; seek re-anchoring; failure recovery replans
 - [x] Skip intro/credits/recap; Up Next with countdown and "still watching" limit; trickplay; chapters
 - [x] Player shortcuts (Space/K, J/L, arrows, F, M, I, S, N, 0–9, media keys)
-- [ ] Hands-on validation of the WinUI app on Windows (layout, player window layering, HDR)
+- [x] Display matching: refresh rate to the video's frame rate and Windows HDR on for HDR videos (both opt-in)
+- [ ] Hands-on validation of the WinUI app on Windows (layout, player window layering, HDR, display matching)
 - [ ] Realtime home refresh over the events WebSocket
 - [ ] System media controls (SMTC) and taskbar thumbnail buttons
 - [ ] Choose a licence

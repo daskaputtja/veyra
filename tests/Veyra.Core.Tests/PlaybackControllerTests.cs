@@ -87,6 +87,29 @@ public sealed class PlaybackControllerTests : IDisposable
     }
 
     [Fact]
+    public async Task BeforeLoadRunsWithThePlanBeforeTheEngineLoads()
+    {
+        var server = NewServer(Decision("original_http", "/api/v2/stream/s?st=t"));
+        var engine = new FakeEngine();
+        await using var controller = NewController(server, engine);
+        Uri? loadedWhenPrepared = new("https://not.yet/");
+        PlaybackPlan? prepared = null;
+        controller.BeforeLoad = (plan, _) =>
+        {
+            prepared = plan;
+            loadedWhenPrepared = engine.Loaded;
+            return Task.CompletedTask;
+        };
+
+        await controller.StartAsync(new PlayRequest("ep-1"));
+
+        Assert.NotNull(prepared);
+        Assert.Equal("f-9", prepared!.EffectiveMediaFileId);
+        Assert.Null(loadedWhenPrepared);
+        Assert.NotNull(engine.Loaded);
+    }
+
+    [Fact]
     public async Task StartOverSendsZeroStartPosition()
     {
         var server = NewServer(Decision("original_http", "/api/v2/stream/s?st=t"));
