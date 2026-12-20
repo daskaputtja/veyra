@@ -39,7 +39,6 @@
                     <TextBlock Text="{x:Bind ViewModel.Title, Mode=OneWay}" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                     <TextBlock Text="{x:Bind ViewModel.Subtitle, Mode=OneWay}" Style="{StaticResource VeyraMetaStyle}" FontSize="13" />
                 </StackPanel>
-                <Grid x:Name="DragRegion" Grid.Column="1" Background="Transparent" />
                 <Button Grid.Column="2" Style="{StaticResource VeyraPlayerIconButtonStyle}" Content="&#xE946;"
                         Command="{x:Bind ViewModel.ToggleInfoCommand}" ToolTipService.ToolTip="Playback info (I)" />
             </Grid>

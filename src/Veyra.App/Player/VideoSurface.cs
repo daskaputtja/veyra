@@ -5,7 +5,8 @@ namespace Veyra.App.Player;
 /// <summary>
 /// A plain Win32 window mpv renders into (its <c>wid</c>). Kept separate from XAML so mpv can use its
 /// own D3D11 swap chain: full GPU rendering, HDR output and no copies. The XAML controls window is
-/// owned by this window, so Windows keeps it directly above the video.
+/// owned by this window, so Windows keeps it directly above the video; this window is in turn owned by
+/// the main window, so the player stays above the app, moves with it and minimises with it.
 /// </summary>
 internal sealed partial class VideoSurface : IDisposable
 {
@@ -61,10 +62,14 @@ internal sealed partial class VideoSurface : IDisposable
 
     private IntPtr _owned;
 
+    /// <summary>Makes this surface an owned window of <paramref name="owner"/> (the main window).</summary>
+    public void SetOwner(IntPtr owner) => SetWindowLongPtrW(Handle, GwlpHwndParent, owner);
+
     /// <summary>
-    /// Hides the surface and gives up ownership of the window it owns. Must happen before <see cref="Dispose"/>:
-    /// destroying an owner makes Windows destroy its owned windows, and tearing down a WinUI window that is
-    /// already closing crashes natively.
+    /// Hides the surface, gives up ownership of the window it owns and detaches from its own owner. Must happen
+    /// before <see cref="Dispose"/>: destroying an owner makes Windows destroy its owned windows, and tearing down
+    /// a WinUI window that is already closing crashes natively. Detaching from the main window means closing the
+    /// app can't destroy this surface while mpv is still drawing into it.
     /// </summary>
     public void Release()
     {
@@ -79,6 +84,7 @@ internal sealed partial class VideoSurface : IDisposable
         }
 
         _owned = IntPtr.Zero;
+        SetWindowLongPtrW(Handle, GwlpHwndParent, IntPtr.Zero);
         SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, SwpNoZOrder | SwpNoActivate | SwpNoMove | SwpNoSize | SwpHideWindow);
     }
 

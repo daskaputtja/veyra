@@ -31,6 +31,7 @@ public sealed partial class MainWindow : Window, INavigator
         }
 
         RestoreBounds();
+        Activated += OnActivated;
         AppWindow.Closing += (_, _) => SaveBounds();
         Closed += (_, _) =>
         {
@@ -116,6 +117,9 @@ public sealed partial class MainWindow : Window, INavigator
     {
         _player?.Close();
         _player = new PlayerWindow(route, this);
+
+        // The player covers the app below the title bar; searching from there would only change the page hidden behind it.
+        TitleSearch.Visibility = Visibility.Collapsed;
         _player.Closed += (sender, _) =>
         {
             if (ReferenceEquals(_player, sender))
@@ -129,10 +133,48 @@ public sealed partial class MainWindow : Window, INavigator
                 return;
             }
 
+            if (_player is null)
+            {
+                TitleSearch.Visibility = Shell is null ? Visibility.Collapsed : Visibility.Visible;
+            }
+
             Activate();
             Shell?.RefreshCurrent();
         };
         _player.Activate();
+    }
+
+    /// <summary>
+    /// Screen rectangle, in physical pixels, that the player fills: the whole app below the title bar, so the
+    /// title bar still moves, resizes, minimises and closes Veyra while something plays.
+    /// </summary>
+    internal Windows.Graphics.RectInt32 PlayerArea()
+    {
+        (int x, int y, int width, int height) = VideoSurface.ClientRect(Handle);
+        double scale = Root.XamlRoot?.RasterizationScale ?? 1.0;
+        int top = Math.Min(height - 1, (int)Math.Round(AppTitleBar.ActualHeight * scale));
+        return new Windows.Graphics.RectInt32(x, y + top, Math.Max(1, width), Math.Max(1, height - top));
+    }
+
+    /// <summary>The native handle of this window.</summary>
+    internal IntPtr Handle => WinRT.Interop.WindowNative.GetWindowHandle(this);
+
+    /// <summary>
+    /// Switching back to Veyra (Alt+Tab, the taskbar) activates this window; hand the keyboard to the player so
+    /// Space, arrows and media keys keep working. Mouse activation is left alone so title bar drags aren't interrupted.
+    /// </summary>
+    private void OnActivated(object sender, WindowActivatedEventArgs args)
+    {
+        if (args.WindowActivationState == WindowActivationState.CodeActivated && _player is { IsDocked: true } player)
+        {
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (ReferenceEquals(_player, player) && !_closed)
+                {
+                    player.Activate();
+                }
+            });
+        }
     }
 
     private void OnTitleSearchSubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args) =>

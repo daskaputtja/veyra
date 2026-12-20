@@ -18,6 +18,8 @@ namespace Veyra.App.Player;
 /// <summary>
 /// The player: a transparent WinUI window holding the controls, owned by a native
 /// <see cref="VideoSurface"/> that mpv renders into. The surface follows this window's client area.
+/// It is docked into the main window (borderless, filling the app below its title bar and following it as it
+/// moves, resizes or minimises), so it looks and behaves like part of the app; full screen undocks it until it ends.
 /// </summary>
 public sealed partial class PlayerWindow : Window
 {
@@ -29,6 +31,8 @@ public sealed partial class PlayerWindow : Window
     private bool _scrubbing;
     private bool _closing;
     private readonly SystemMediaControls? _media;
+    private readonly MainWindow _owner;
+    private readonly OverlappedPresenter _docked;
 
     /// <summary>Media keys and the Windows media overlay. Optional: the player works without them.</summary>
     private SystemMediaControls? CreateMediaControls()
@@ -61,16 +65,25 @@ public sealed partial class PlayerWindow : Window
         AppDomain.CurrentDomain.ProcessExit += OnProcessExit;
 
         SystemBackdrop = new WinUIEx.TransparentTintBackdrop();
-        ExtendsContentIntoTitleBar = true;
-        SetTitleBar(DragRegion);
         AppWindow.SetIcon(System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "Veyra.ico"));
-        AppWindow.TitleBar.ButtonBackgroundColor = Microsoft.UI.Colors.Transparent;
-        AppWindow.TitleBar.ButtonInactiveBackgroundColor = Microsoft.UI.Colors.Transparent;
 
-        // Open over the main window, same size and place.
-        AppWindow.MoveAndResize(new Windows.Graphics.RectInt32(owner.AppWindow.Position.X, owner.AppWindow.Position.Y,
-            owner.AppWindow.Size.Width, owner.AppWindow.Size.Height));
+        // Docked: no frame of its own and no separate taskbar or Alt+Tab entry. The main window's title bar
+        // moves, resizes and closes the app; this window just fills the area below it.
+        _owner = owner;
+        _docked = OverlappedPresenter.Create();
+        _docked.SetBorderAndTitleBar(false, false);
+        _docked.IsResizable = false;
+        _docked.IsMaximizable = false;
+        _docked.IsMinimizable = false;
+        AppWindow.SetPresenter(_docked);
+        AppWindow.IsShownInSwitchers = false;
+
+        // Window order, bottom to top: main window, video surface, this window. Owned windows always sit above
+        // their owner and hide with it when it is minimised.
+        _video.SetOwner(owner.Handle);
         _video.Own(_hwnd);
+        owner.AppWindow.Changed += OnOwnerChanged;
+        Dock();
         AppWindow.Changed += (_, args) =>
         {
             if (args.DidPositionChange || args.DidSizeChange || args.DidPresenterChange || args.DidVisibilityChange)
@@ -111,6 +124,35 @@ public sealed partial class PlayerWindow : Window
     }
 
     public PlayerViewModel ViewModel { get; }
+
+    /// <summary>True while the player sits inside the main window (not full screen, not closing).</summary>
+    public bool IsDocked => !_closing && AppWindow.Presenter.Kind != AppWindowPresenterKind.FullScreen;
+
+    private void OnOwnerChanged(AppWindow sender, AppWindowChangedEventArgs args)
+    {
+        if (args.DidPositionChange || args.DidSizeChange || args.DidPresenterChange)
+        {
+            Dock();
+        }
+    }
+
+    /// <summary>Fits this window to the main window's content area (unless full screen or closing).</summary>
+    private void Dock()
+    {
+        if (!IsDocked)
+        {
+            return;
+        }
+
+        if (_owner.AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized })
+        {
+            // Windows hides owned windows with their owner; the size comes back with the restore.
+            return;
+        }
+
+        AppWindow.MoveAndResize(_owner.PlayerArea());
+        SyncVideo();
+    }
 
     private async Task StartAsync(PlayRequest request, Veyra.Core.WatchParty.WatchPartySession? party)
     {
@@ -186,6 +228,7 @@ public sealed partial class PlayerWindow : Window
 
         _closing = true;
         _hideTimer.Stop();
+        UnhookOwner();
         Diagnostics.Log("Player: closing");
 
         // Cut this window loose from the video surface now, while it still exists, so that destroying the
@@ -213,6 +256,9 @@ public sealed partial class PlayerWindow : Window
         AppDomain.CurrentDomain.ProcessExit -= OnProcessExit;
         Diagnostics.Log("Player: closed");
     }
+
+    /// <summary>Stops following the main window. Runs before any await in <see cref="OnClosed"/>, while it still exists.</summary>
+    private void UnhookOwner() => _owner.AppWindow.Changed -= OnOwnerChanged;
 
     /// <summary>
     /// If Veyra exits before the close above finishes (the main window closed with the player open), still put
@@ -365,7 +411,17 @@ public sealed partial class PlayerWindow : Window
     private void ToggleFullScreen()
     {
         bool full = AppWindow.Presenter.Kind == AppWindowPresenterKind.FullScreen;
-        AppWindow.SetPresenter(full ? AppWindowPresenterKind.Overlapped : AppWindowPresenterKind.FullScreen);
+        if (full)
+        {
+            // Back into the app window.
+            AppWindow.SetPresenter(_docked);
+            Dock();
+        }
+        else
+        {
+            AppWindow.SetPresenter(AppWindowPresenterKind.FullScreen);
+        }
+
         FullScreenButton.Content = full ? "\uE740" : "\uE73F";
         SyncVideo();
     }
