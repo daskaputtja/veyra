@@ -101,6 +101,7 @@ public sealed partial class WatchPartyViewModel : ViewModelBase, IDisposable
     public bool NotInParty => !InParty;
 
     public bool CanReady => InParty && !IsHost && IsLobby;
+    public bool CanReturnToLobby => IsHost && IsPlaying;
 
     public bool HasStaged => StagedTitle is not null;
 
@@ -212,6 +213,7 @@ public sealed partial class WatchPartyViewModel : ViewModelBase, IDisposable
         Everyone = room.GuestControlPolicy == "guest_play_pause" && room.GuestsCanSeek;
         LobbyReady = room.Self?.LobbyReady == true;
         OnPropertyChanged(nameof(CanReady));
+        OnPropertyChanged(nameof(CanReturnToLobby));
         Members.Clear();
         foreach (RoomMember m in room.Members.OrderByDescending(m => m.IsHost).ThenBy(m => m.DisplayName, StringComparer.CurrentCultureIgnoreCase))
         {

@@ -81,7 +81,7 @@
                         <Button Style="{StaticResource VeyraPillButtonStyle}" Content="Choose a title" Command="{x:Bind ViewModel.PickTitleCommand}"
                                 Visibility="{x:Bind app:Ui.Visible(ViewModel.IsHost), Mode=OneWay}" />
                         <Button Style="{StaticResource VeyraPillButtonStyle}" Content="Back to lobby" Command="{x:Bind ViewModel.ReturnToLobbyCommand}"
-                                Visibility="{x:Bind app:Ui.Both(ViewModel.IsHost, ViewModel.IsPlaying), Mode=OneWay}" />
+                                Visibility="{x:Bind app:Ui.Visible(ViewModel.CanReturnToLobby), Mode=OneWay}" />
                         <ToggleButton Style="{StaticResource VeyraChipToggleStyle}" Content="I'm ready" IsChecked="{x:Bind ViewModel.LobbyReady, Mode=TwoWay}"
                                       Visibility="{x:Bind app:Ui.Visible(ViewModel.CanReady), Mode=OneWay}" />
                     </StackPanel>

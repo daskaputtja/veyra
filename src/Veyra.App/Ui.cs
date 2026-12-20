@@ -17,7 +17,6 @@ public static class Ui
 
     public static bool Not(bool value) => !value;
 
-    public static bool Both(bool a, bool b) => a && b;
 
     public static bool IsSet(string? value) => !string.IsNullOrEmpty(value);
 
