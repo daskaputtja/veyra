@@ -89,7 +89,6 @@ public sealed class SubtitleConformanceTests
         string[] roots =
         [
             Environment.GetEnvironmentVariable("SILO_SERVER_DIR") ?? string.Empty,
-            "/home/user/silo-server/silo-server",
             Path.Combine(AppContext.BaseDirectory, "../../../../../../silo-server"),
         ];
         foreach (string root in roots.Where(r => r.Length > 0))
