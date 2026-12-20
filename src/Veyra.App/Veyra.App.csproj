@@ -40,4 +40,8 @@
     <!-- libmpv is fetched by CI (scripts/fetch-libmpv.ps1) into native/. -->
     <None Include="native\*.dll" CopyToOutputDirectory="PreserveNewest" Link="%(Filename)%(Extension)" Condition="Exists('native')" />
   </ItemGroup>
+  <!-- Skia's NuGet package ships a 96 MB debug-symbol file; it is not needed to run the app. -->
+  <Target Name="DropNativeDebugSymbols" AfterTargets="Publish">
+    <Delete Files="$(PublishDir)libSkiaSharp.pdb" />
+  </Target>
 </Project>
