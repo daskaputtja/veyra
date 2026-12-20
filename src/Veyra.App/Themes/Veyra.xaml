@@ -126,8 +126,137 @@
         <Setter Property="Foreground" Value="{StaticResource VeyraTextTertiaryBrush}" />
     </Style>
 
+
+    <!--
+        Pill and round button templates. Hover and press are drawn by a white overlay (glass buttons)
+        or by dimming (the inverted primary button), so every colour stays in the style's own setters.
+    -->
+    <ControlTemplate x:Key="VeyraGlassButtonTemplate" TargetType="Button">
+        <Grid x:Name="Root" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
+            <Border x:Name="Overlay" Background="#FFFFFFFF" Opacity="0" CornerRadius="{TemplateBinding CornerRadius}" />
+            <ContentPresenter x:Name="Presenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                              Padding="{TemplateBinding Padding}" Foreground="{TemplateBinding Foreground}"
+                              FontFamily="{TemplateBinding FontFamily}" FontSize="{TemplateBinding FontSize}" FontWeight="{TemplateBinding FontWeight}"
+                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+            <VisualStateManager.VisualStateGroups>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal" />
+                    <VisualState x:Name="PointerOver">
+                        <VisualState.Setters>
+                            <Setter Target="Overlay.Opacity" Value="0.12" />
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Pressed">
+                        <VisualState.Setters>
+                            <Setter Target="Overlay.Opacity" Value="0.06" />
+                            <Setter Target="Presenter.Opacity" Value="0.8" />
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Disabled">
+                        <VisualState.Setters>
+                            <Setter Target="Root.Opacity" Value="0.4" />
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
+        </Grid>
+    </ControlTemplate>
+
+    <ControlTemplate x:Key="VeyraPrimaryButtonTemplate" TargetType="Button">
+        <Grid x:Name="Root" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
+            <ContentPresenter x:Name="Presenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                              Padding="{TemplateBinding Padding}" Foreground="{TemplateBinding Foreground}"
+                              FontFamily="{TemplateBinding FontFamily}" FontSize="{TemplateBinding FontSize}" FontWeight="{TemplateBinding FontWeight}"
+                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+            <VisualStateManager.VisualStateGroups>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal" />
+                    <VisualState x:Name="PointerOver">
+                        <VisualState.Setters>
+                            <Setter Target="Root.Background" Value="#FFFFFFFF" />
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Pressed">
+                        <VisualState.Setters>
+                            <Setter Target="Root.Background" Value="#FFCFCFCF" />
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Disabled">
+                        <VisualState.Setters>
+                            <Setter Target="Root.Opacity" Value="0.35" />
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
+        </Grid>
+    </ControlTemplate>
+
+    <!-- Toggle: glass when off, inverted (white, black glyph) when on. -->
+    <ControlTemplate x:Key="VeyraToggleTemplate" TargetType="ToggleButton">
+        <Grid x:Name="Root" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
+            <Border x:Name="Overlay" Background="#FFFFFFFF" Opacity="0" CornerRadius="{TemplateBinding CornerRadius}" />
+            <ContentPresenter x:Name="Presenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                              Padding="{TemplateBinding Padding}" Foreground="{TemplateBinding Foreground}"
+                              FontFamily="{TemplateBinding FontFamily}" FontSize="{TemplateBinding FontSize}" FontWeight="{TemplateBinding FontWeight}"
+                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+            <VisualStateManager.VisualStateGroups>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal" />
+                    <VisualState x:Name="PointerOver">
+                        <VisualState.Setters>
+                            <Setter Target="Overlay.Opacity" Value="0.12" />
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Pressed">
+                        <VisualState.Setters>
+                            <Setter Target="Overlay.Opacity" Value="0.06" />
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Disabled">
+                        <VisualState.Setters>
+                            <Setter Target="Root.Opacity" Value="0.4" />
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Checked">
+                        <VisualState.Setters>
+                            <Setter Target="Root.Background" Value="#FFEDEDED" />
+                            <Setter Target="Presenter.Foreground" Value="#FF000000" />
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="CheckedPointerOver">
+                        <VisualState.Setters>
+                            <Setter Target="Root.Background" Value="#FFFFFFFF" />
+                            <Setter Target="Presenter.Foreground" Value="#FF000000" />
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="CheckedPressed">
+                        <VisualState.Setters>
+                            <Setter Target="Root.Background" Value="#FFCFCFCF" />
+                            <Setter Target="Presenter.Foreground" Value="#FF000000" />
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="CheckedDisabled">
+                        <VisualState.Setters>
+                            <Setter Target="Root.Background" Value="#66EDEDED" />
+                            <Setter Target="Presenter.Foreground" Value="#FF000000" />
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Indeterminate" />
+                    <VisualState x:Name="IndeterminatePointerOver" />
+                    <VisualState x:Name="IndeterminatePressed" />
+                    <VisualState x:Name="IndeterminateDisabled" />
+                </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
+        </Grid>
+    </ControlTemplate>
+
     <!-- Inverted pill: the primary action (Play / Resume / Sign in). -->
     <Style x:Key="VeyraPrimaryPillButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Background" Value="#FFEDEDED" />
         <Setter Property="Foreground" Value="#FF000000" />
         <Setter Property="BorderThickness" Value="0" />
@@ -136,22 +265,13 @@
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="FontSize" Value="15" />
         <Setter Property="MinHeight" Value="44" />
-        <Setter Property="Resources">
-            <Setter.Value>
-                <ResourceDictionary>
-                    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#FFFFFFFF" />
-                    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#FFCFCFCF" />
-                    <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#FF000000" />
-                    <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#FF000000" />
-                    <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="#33EDEDED" />
-                    <SolidColorBrush x:Key="ButtonForegroundDisabled" Color="#80000000" />
-                </ResourceDictionary>
-            </Setter.Value>
-        </Setter>
+        <Setter Property="Template" Value="{StaticResource VeyraPrimaryButtonTemplate}" />
     </Style>
 
     <!-- Glass pill: secondary actions on artwork. -->
     <Style x:Key="VeyraPillButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Background" Value="#29FFFFFF" />
         <Setter Property="Foreground" Value="{StaticResource VeyraTextBrush}" />
         <Setter Property="BorderThickness" Value="0" />
@@ -160,16 +280,7 @@
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="FontSize" Value="15" />
         <Setter Property="MinHeight" Value="44" />
-        <Setter Property="Resources">
-            <Setter.Value>
-                <ResourceDictionary>
-                    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#40FFFFFF" />
-                    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#1FFFFFFF" />
-                    <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#FFFFFFFF" />
-                    <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#CCFFFFFF" />
-                </ResourceDictionary>
-            </Setter.Value>
-        </Setter>
+        <Setter Property="Template" Value="{StaticResource VeyraGlassButtonTemplate}" />
     </Style>
 
     <!-- Round glass icon button (favourite, watchlist, watched). -->
@@ -181,6 +292,9 @@
         <Setter Property="FontSize" Value="16" />
     </Style>
     <Style x:Key="VeyraCircleToggleStyle" TargetType="ToggleButton" BasedOn="{StaticResource DefaultToggleButtonStyle}">
+        <Setter Property="Foreground" Value="{StaticResource VeyraTextBrush}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Width" Value="44" />
         <Setter Property="Height" Value="44" />
         <Setter Property="Padding" Value="0" />
@@ -189,23 +303,13 @@
         <Setter Property="Background" Value="#29FFFFFF" />
         <Setter Property="FontFamily" Value="{StaticResource SymbolThemeFontFamily}" />
         <Setter Property="FontSize" Value="16" />
-        <Setter Property="Resources">
-            <Setter.Value>
-                <ResourceDictionary>
-                    <SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver" Color="#40FFFFFF" />
-                    <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#FFEDEDED" />
-                    <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#FFFFFFFF" />
-                    <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#FFCFCFCF" />
-                    <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="#FF000000" />
-                    <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="#FF000000" />
-                    <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPressed" Color="#FF000000" />
-                </ResourceDictionary>
-            </Setter.Value>
-        </Setter>
+        <Setter Property="Template" Value="{StaticResource VeyraToggleTemplate}" />
     </Style>
 
     <!-- Transparent icon button used on the player overlay. -->
     <Style x:Key="VeyraPlayerIconButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Foreground" Value="#FFFFFFFF" />
@@ -215,37 +319,19 @@
         <Setter Property="Padding" Value="0" />
         <Setter Property="FontFamily" Value="{StaticResource SymbolThemeFontFamily}" />
         <Setter Property="FontSize" Value="18" />
-        <Setter Property="Resources">
-            <Setter.Value>
-                <ResourceDictionary>
-                    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#26FFFFFF" />
-                    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#14FFFFFF" />
-                    <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#FFFFFFFF" />
-                    <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#CCFFFFFF" />
-                </ResourceDictionary>
-            </Setter.Value>
-        </Setter>
+        <Setter Property="Template" Value="{StaticResource VeyraGlassButtonTemplate}" />
     </Style>
 
     <!-- Season and filter chips. -->
     <Style x:Key="VeyraChipToggleStyle" TargetType="ToggleButton" BasedOn="{StaticResource DefaultToggleButtonStyle}">
+        <Setter Property="Foreground" Value="{StaticResource VeyraTextBrush}" />
         <Setter Property="CornerRadius" Value="{StaticResource VeyraPillRadius}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Background" Value="#14FFFFFF" />
         <Setter Property="Padding" Value="16,7" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="FontSize" Value="13" />
-        <Setter Property="Resources">
-            <Setter.Value>
-                <ResourceDictionary>
-                    <SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver" Color="#24FFFFFF" />
-                    <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#FFEDEDED" />
-                    <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#FFFFFFFF" />
-                    <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="#FF000000" />
-                    <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="#FF000000" />
-                </ResourceDictionary>
-            </Setter.Value>
-        </Setter>
+        <Setter Property="Template" Value="{StaticResource VeyraToggleTemplate}" />
     </Style>
 
     <!-- Card containers: no border, no shadow, hover lifts the artwork only. -->

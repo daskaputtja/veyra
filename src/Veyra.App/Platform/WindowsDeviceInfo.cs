@@ -26,7 +26,7 @@ public sealed class WindowsDeviceInfo : IDeviceInfo
         null,
         null,
         "libmpv",
-        ["h264", "hevc", "vp9", "av1"],
+        (string[])["h264", "hevc", "vp9", "av1"],
         IsHdrOn(),
         DisplayId(),
         "speaker",
