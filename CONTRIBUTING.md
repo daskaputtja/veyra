@@ -7,7 +7,7 @@ Thanks for helping. A few things make changes easy to accept:
 - **Keep pull requests focused**: one change per PR, with a short description of what it does and how you
   tested it.
 - **Tests must pass.** CI runs the core and libmpv tests on Linux and builds and smoke-tests the app on
-  Windows. See [Building](README.md#building) for running them locally. New behaviour in `Veyra.Core` or
+  Windows. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for running them locally. New behaviour in `Veyra.Core` or
   `Veyra.Presentation` should come with unit tests.
 - **Warnings are errors.** The build uses the latest recommended analysers with `TreatWarningsAsErrors`.
 - **Silo-native.** Veyra talks to Silo's `/api/v2`, not the Jellyfin-compatibility API. See
