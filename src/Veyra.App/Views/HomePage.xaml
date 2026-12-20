@@ -1,0 +1,108 @@
+<Page
+    x:Class="Veyra.App.Views.HomePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:app="using:Veyra.App"
+    xmlns:vm="using:Veyra.Presentation.ViewModels"
+    Background="{StaticResource VeyraBackgroundBrush}">
+
+    <Grid>
+        <ScrollViewer x:Name="Scroller" HorizontalScrollMode="Disabled" VerticalScrollBarVisibility="Auto">
+            <StackPanel Padding="0,0,0,48">
+
+                <!-- Hero: the featured title's backdrop, title and actions. -->
+                <Grid x:Name="Hero" Height="560" Visibility="{x:Bind app:Ui.VisibleIf(ViewModel.Featured), Mode=OneWay}">
+                    <Image x:Name="HeroImage" Source="{x:Bind app:Ui.ImageSized(ViewModel.Featured.Backdrop, 1920), Mode=OneWay}"
+                           Stretch="UniformToFill" VerticalAlignment="Top" />
+                    <Rectangle Fill="{StaticResource VeyraHeroSideScrimBrush}" />
+                    <Rectangle Fill="{StaticResource VeyraHeroScrimBrush}" />
+                    <StackPanel VerticalAlignment="Bottom" Margin="48,0,48,56" MaxWidth="640" HorizontalAlignment="Left" Spacing="14">
+                        <Image Source="{x:Bind app:Ui.ImageSized(ViewModel.Featured.Logo, 640), Mode=OneWay}" MaxHeight="120" MaxWidth="420"
+                               HorizontalAlignment="Left" Stretch="Uniform"
+                               Visibility="{x:Bind app:Ui.VisibleIf(ViewModel.Featured.Logo), Mode=OneWay}" />
+                        <TextBlock Text="{x:Bind ViewModel.Featured.Title, Mode=OneWay}" Style="{StaticResource VeyraHeroTitleStyle}"
+                                   Visibility="{x:Bind app:Ui.HiddenIf(ViewModel.Featured.Logo), Mode=OneWay}" />
+                        <TextBlock Text="{x:Bind ViewModel.Featured.Subtitle, Mode=OneWay}" Style="{StaticResource VeyraMetaStyle}" FontSize="14" />
+                        <TextBlock Text="{x:Bind ViewModel.Featured.Item.Overview, Mode=OneWay}" Style="{StaticResource VeyraBodyStyle}"
+                                   MaxLines="3" TextTrimming="WordEllipsis" />
+                        <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,6,0,0">
+                            <Button Style="{StaticResource VeyraPrimaryPillButtonStyle}" Click="OnHeroPlay">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <FontIcon Glyph="&#xF5B0;" FontSize="14" />
+                                    <TextBlock Text="Play" />
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource VeyraPillButtonStyle}" Content="More info" Click="OnHeroInfo" />
+                        </StackPanel>
+                    </StackPanel>
+                    <!-- Page indicator: one pill per featured title, the current one widened. -->
+                    <ItemsControl x:Name="HeroDots" ItemsSource="{x:Bind ViewModel.Hero}" HorizontalAlignment="Right"
+                                  VerticalAlignment="Bottom" Margin="0,0,48,64">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" Spacing="6" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:MediaCard">
+                                <Button Tag="{x:Bind}" Click="OnHeroDot" Width="28" Height="18" Padding="0" Background="Transparent"
+                                        BorderThickness="0" AutomationProperties.Name="{x:Bind Title}">
+                                    <Rectangle Height="4" RadiusX="2" RadiusY="2" Fill="#99EDEDED" HorizontalAlignment="Stretch" />
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Grid>
+
+                <TextBlock Text="Home" Style="{StaticResource VeyraPageTitleStyle}" Margin="48,32,48,8"
+                           Visibility="{x:Bind app:Ui.HiddenIf(ViewModel.Featured), Mode=OneWay}" />
+
+                <InfoBar Severity="Error" Margin="48,16" IsClosable="False" IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"
+                         Title="Couldn't load" Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}">
+                    <InfoBar.ActionButton>
+                        <Button Content="Try again" Command="{x:Bind ViewModel.RefreshCommand}" />
+                    </InfoBar.ActionButton>
+                </InfoBar>
+
+                <StackPanel Margin="48,40,48,0" Spacing="10" Visibility="{x:Bind app:Ui.Visible(ViewModel.IsEmpty), Mode=OneWay}">
+                    <TextBlock Text="Nothing here yet" Style="{StaticResource VeyraSectionTitleStyle}" />
+                    <TextBlock Style="{StaticResource VeyraBodyStyle}" Text="When your Silo libraries have titles, they'll appear here." />
+                </StackPanel>
+
+                <!-- Rows -->
+                <ItemsControl ItemsSource="{x:Bind ViewModel.Rows}" Margin="0,8,0,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:MediaRow">
+                            <StackPanel Margin="0,22,0,0" Spacing="12">
+                                <TextBlock Text="{x:Bind Title}" Style="{StaticResource VeyraSectionTitleStyle}" Margin="48,0,0,0" />
+                                <ListView ItemsSource="{x:Bind Cards}" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnCardClick"
+                                          ItemTemplate="{StaticResource PosterCardTemplate}" ItemContainerStyle="{StaticResource VeyraRowItemStyle}"
+                                          ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Hidden"
+                                          ScrollViewer.VerticalScrollMode="Disabled" Padding="48,0,48,0"
+                                          Visibility="{x:Bind app:Ui.Hidden(IsLandscape)}">
+                                    <ListView.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <ItemsStackPanel Orientation="Horizontal" />
+                                        </ItemsPanelTemplate>
+                                    </ListView.ItemsPanel>
+                                </ListView>
+                                <ListView ItemsSource="{x:Bind Cards}" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnLandscapeCardClick" ContextRequested="OnContinueContextRequested"
+                                          ItemTemplate="{StaticResource LandscapeCardTemplate}" ItemContainerStyle="{StaticResource VeyraRowItemStyle}"
+                                          ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Hidden"
+                                          ScrollViewer.VerticalScrollMode="Disabled" Padding="48,0,48,0"
+                                          Visibility="{x:Bind app:Ui.Visible(IsLandscape)}">
+                                    <ListView.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <ItemsStackPanel Orientation="Horizontal" />
+                                        </ItemsPanelTemplate>
+                                    </ListView.ItemsPanel>
+                                </ListView>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+        <ProgressRing IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" Width="32" Height="32" />
+    </Grid>
+</Page>

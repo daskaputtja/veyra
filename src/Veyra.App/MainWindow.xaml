@@ -1,0 +1,45 @@
+<Window
+    x:Class="Veyra.App.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Veyra">
+    <Window.SystemBackdrop>
+        <MicaBackdrop Kind="BaseAlt" />
+    </Window.SystemBackdrop>
+
+    <Grid x:Name="Root">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="48" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Custom title bar: app mark, then a centred search box once signed in. -->
+        <Grid x:Name="AppTitleBar" Grid.Row="0" Padding="16,0,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="140" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <Image Source="ms-appx:///Assets/VeyraMark.png" Width="18" Height="18" />
+                <TextBlock Text="Veyra" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock x:Name="ServerLabel" FontSize="12" VerticalAlignment="Center"
+                           Foreground="{StaticResource VeyraTextTertiaryBrush}" />
+            </StackPanel>
+            <AutoSuggestBox
+                x:Name="TitleSearch"
+                Grid.Column="2"
+                Width="420"
+                VerticalAlignment="Center"
+                PlaceholderText="Search films, series and people"
+                QueryIcon="Find"
+                Visibility="Collapsed"
+                QuerySubmitted="OnTitleSearchSubmitted"
+                TextChanged="OnTitleSearchTextChanged" />
+        </Grid>
+
+        <Frame x:Name="RootFrame" Grid.Row="1" />
+    </Grid>
+</Window>

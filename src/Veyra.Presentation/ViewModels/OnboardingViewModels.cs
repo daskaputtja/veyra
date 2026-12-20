@@ -74,6 +74,29 @@ public sealed partial class OnboardingViewModel : ViewModelBase, IDisposable
 
     public ObservableCollection<ProfileChoice> Profiles { get; } = [];
 
+    public bool IsServerStep => Step == OnboardingStep.Server;
+
+    public bool IsSignInStep => Step == OnboardingStep.SignIn;
+
+    public bool IsProfilesStep => Step == OnboardingStep.Profiles;
+
+    public bool HasDeviceCode => DeviceCode is not null;
+
+    public bool IsPinPromptOpen => PinProfile is not null;
+
+    public bool HasRecentServers => RecentServers.Count > 0;
+
+    partial void OnStepChanged(OnboardingStep value)
+    {
+        OnPropertyChanged(nameof(IsServerStep));
+        OnPropertyChanged(nameof(IsSignInStep));
+        OnPropertyChanged(nameof(IsProfilesStep));
+    }
+
+    partial void OnDeviceCodeChanged(string? value) => OnPropertyChanged(nameof(HasDeviceCode));
+
+    partial void OnPinProfileChanged(ProfileChoice? value) => OnPropertyChanged(nameof(IsPinPromptOpen));
+
     public ObservableCollection<SavedServer> RecentServers { get; } = [];
 
     /// <summary>Restores the previous session, or decides which step to show first.</summary>
@@ -83,6 +106,8 @@ public sealed partial class OnboardingViewModel : ViewModelBase, IDisposable
         {
             RecentServers.Add(s);
         }
+
+        OnPropertyChanged(nameof(HasRecentServers));
 
         await RunAsync(async () =>
         {

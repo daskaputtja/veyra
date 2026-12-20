@@ -1,0 +1,268 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--
+        Veyra follows Silo's design language: OLED black, monochrome white-at-opacity chrome,
+        colour only from artwork, pill buttons, 8px poster radii. Values come from the Silo
+        Apple/Android theme tokens (background #000, surface #0A0A0A, elevated #15171C,
+        text #EDEDED, secondary 60%, tertiary 38%, hairline 12%).
+    -->
+
+    <Color x:Key="VeyraBackgroundColor">#FF000000</Color>
+    <Color x:Key="VeyraSurfaceColor">#FF0A0A0A</Color>
+    <Color x:Key="VeyraElevatedColor">#FF15171C</Color>
+    <Color x:Key="VeyraTextColor">#FFEDEDED</Color>
+    <Color x:Key="VeyraTextSecondaryColor">#99EDEDED</Color>
+    <Color x:Key="VeyraTextTertiaryColor">#61EDEDED</Color>
+    <Color x:Key="VeyraHairlineColor">#1FFFFFFF</Color>
+    <Color x:Key="VeyraFillSubtleColor">#14FFFFFF</Color>
+    <Color x:Key="VeyraFillHoverColor">#24FFFFFF</Color>
+    <Color x:Key="VeyraErrorColor">#FFCF6679</Color>
+
+    <SolidColorBrush x:Key="VeyraBackgroundBrush" Color="{StaticResource VeyraBackgroundColor}" />
+    <SolidColorBrush x:Key="VeyraSurfaceBrush" Color="{StaticResource VeyraSurfaceColor}" />
+    <SolidColorBrush x:Key="VeyraElevatedBrush" Color="{StaticResource VeyraElevatedColor}" />
+    <SolidColorBrush x:Key="VeyraTextBrush" Color="{StaticResource VeyraTextColor}" />
+    <SolidColorBrush x:Key="VeyraTextSecondaryBrush" Color="{StaticResource VeyraTextSecondaryColor}" />
+    <SolidColorBrush x:Key="VeyraTextTertiaryBrush" Color="{StaticResource VeyraTextTertiaryColor}" />
+    <SolidColorBrush x:Key="VeyraHairlineBrush" Color="{StaticResource VeyraHairlineColor}" />
+    <SolidColorBrush x:Key="VeyraFillSubtleBrush" Color="{StaticResource VeyraFillSubtleColor}" />
+    <SolidColorBrush x:Key="VeyraFillHoverBrush" Color="{StaticResource VeyraFillHoverColor}" />
+    <SolidColorBrush x:Key="VeyraErrorBrush" Color="{StaticResource VeyraErrorColor}" />
+    <SolidColorBrush x:Key="VeyraPosterPlaceholderBrush" Color="#FF121318" />
+
+    <!-- Hero backdrop scrim: transparent at the top, black where the title sits. -->
+    <LinearGradientBrush x:Key="VeyraHeroScrimBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Offset="0.35" Color="#00000000" />
+        <GradientStop Offset="0.80" Color="#E6000000" />
+        <GradientStop Offset="1.00" Color="#FF000000" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="VeyraHeroSideScrimBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Offset="0.00" Color="#CC000000" />
+        <GradientStop Offset="0.55" Color="#00000000" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="VeyraPlayerTopScrimBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Offset="0" Color="#B3000000" />
+        <GradientStop Offset="1" Color="#00000000" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="VeyraPlayerBottomScrimBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Offset="0" Color="#00000000" />
+        <GradientStop Offset="1" Color="#D9000000" />
+    </LinearGradientBrush>
+
+    <CornerRadius x:Key="VeyraPosterRadius">8</CornerRadius>
+    <CornerRadius x:Key="VeyraStillRadius">10</CornerRadius>
+    <CornerRadius x:Key="VeyraCardRadius">14</CornerRadius>
+    <CornerRadius x:Key="VeyraPillRadius">999</CornerRadius>
+
+    <!--
+        Monochrome accent: WinUI's accent-driven controls (selection indicators, toggles,
+        sliders, focus) render white-on-black like Silo's clients instead of Windows blue.
+    -->
+    <Color x:Key="SystemAccentColor">#FFEDEDED</Color>
+    <Color x:Key="SystemAccentColorLight1">#FFF5F5F5</Color>
+    <Color x:Key="SystemAccentColorLight2">#FFFAFAFA</Color>
+    <Color x:Key="SystemAccentColorLight3">#FFFFFFFF</Color>
+    <Color x:Key="SystemAccentColorDark1">#FFD0D0D0</Color>
+    <Color x:Key="SystemAccentColorDark2">#FFB0B0B0</Color>
+    <Color x:Key="SystemAccentColorDark3">#FF909090</Color>
+    <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#FFEDEDED" />
+    <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#E6EDEDED" />
+    <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="#CCEDEDED" />
+    <SolidColorBrush x:Key="TextOnAccentFillColorPrimaryBrush" Color="#FF000000" />
+    <SolidColorBrush x:Key="TextOnAccentFillColorSecondaryBrush" Color="#B3000000" />
+    <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground" Color="#FFEDEDED" />
+    <SolidColorBrush x:Key="NavigationViewContentBackground" Color="#FF000000" />
+    <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="#1FFFFFFF" />
+    <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="Transparent" />
+    <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="Transparent" />
+    <SolidColorBrush x:Key="TextControlFocusedBorderBrush" Color="#FFEDEDED" />
+
+    <!-- Type ramp: hierarchy from weight and size, never colour. -->
+    <Style x:Key="VeyraHeroTitleStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="46" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="CharacterSpacing" Value="-15" />
+        <Setter Property="LineHeight" Value="52" />
+        <Setter Property="TextWrapping" Value="WrapWholeWords" />
+        <Setter Property="MaxLines" Value="2" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        <Setter Property="Foreground" Value="{StaticResource VeyraTextBrush}" />
+    </Style>
+    <Style x:Key="VeyraPageTitleStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="30" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="CharacterSpacing" Value="-10" />
+        <Setter Property="Foreground" Value="{StaticResource VeyraTextBrush}" />
+    </Style>
+    <Style x:Key="VeyraSectionTitleStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="19" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource VeyraTextBrush}" />
+    </Style>
+    <Style x:Key="VeyraCardTitleStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        <Setter Property="MaxLines" Value="1" />
+        <Setter Property="Foreground" Value="{StaticResource VeyraTextBrush}" />
+    </Style>
+    <Style x:Key="VeyraMetaStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        <Setter Property="Foreground" Value="{StaticResource VeyraTextSecondaryBrush}" />
+    </Style>
+    <Style x:Key="VeyraBodyStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="LineHeight" Value="23" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Foreground" Value="{StaticResource VeyraTextSecondaryBrush}" />
+    </Style>
+    <Style x:Key="VeyraCaptionCapsStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="CharacterSpacing" Value="120" />
+        <Setter Property="Foreground" Value="{StaticResource VeyraTextTertiaryBrush}" />
+    </Style>
+
+    <!-- Inverted pill: the primary action (Play / Resume / Sign in). -->
+    <Style x:Key="VeyraPrimaryPillButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+        <Setter Property="Background" Value="#FFEDEDED" />
+        <Setter Property="Foreground" Value="#FF000000" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{StaticResource VeyraPillRadius}" />
+        <Setter Property="Padding" Value="26,11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="MinHeight" Value="44" />
+        <Setter Property="Resources">
+            <Setter.Value>
+                <ResourceDictionary>
+                    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#FFCFCFCF" />
+                    <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#FF000000" />
+                    <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#FF000000" />
+                    <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="#33EDEDED" />
+                    <SolidColorBrush x:Key="ButtonForegroundDisabled" Color="#80000000" />
+                </ResourceDictionary>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Glass pill: secondary actions on artwork. -->
+    <Style x:Key="VeyraPillButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+        <Setter Property="Background" Value="#29FFFFFF" />
+        <Setter Property="Foreground" Value="{StaticResource VeyraTextBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{StaticResource VeyraPillRadius}" />
+        <Setter Property="Padding" Value="20,11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="MinHeight" Value="44" />
+        <Setter Property="Resources">
+            <Setter.Value>
+                <ResourceDictionary>
+                    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#40FFFFFF" />
+                    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#1FFFFFFF" />
+                    <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#CCFFFFFF" />
+                </ResourceDictionary>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Round glass icon button (favourite, watchlist, watched). -->
+    <Style x:Key="VeyraCircleButtonStyle" TargetType="Button" BasedOn="{StaticResource VeyraPillButtonStyle}">
+        <Setter Property="Width" Value="44" />
+        <Setter Property="Height" Value="44" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="FontFamily" Value="{StaticResource SymbolThemeFontFamily}" />
+        <Setter Property="FontSize" Value="16" />
+    </Style>
+    <Style x:Key="VeyraCircleToggleStyle" TargetType="ToggleButton" BasedOn="{StaticResource DefaultToggleButtonStyle}">
+        <Setter Property="Width" Value="44" />
+        <Setter Property="Height" Value="44" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="{StaticResource VeyraPillRadius}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="#29FFFFFF" />
+        <Setter Property="FontFamily" Value="{StaticResource SymbolThemeFontFamily}" />
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="Resources">
+            <Setter.Value>
+                <ResourceDictionary>
+                    <SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver" Color="#40FFFFFF" />
+                    <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#FFEDEDED" />
+                    <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#FFCFCFCF" />
+                    <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="#FF000000" />
+                    <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="#FF000000" />
+                    <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPressed" Color="#FF000000" />
+                </ResourceDictionary>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Transparent icon button used on the player overlay. -->
+    <Style x:Key="VeyraPlayerIconButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="#FFFFFFFF" />
+        <Setter Property="CornerRadius" Value="{StaticResource VeyraPillRadius}" />
+        <Setter Property="Width" Value="44" />
+        <Setter Property="Height" Value="44" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="FontFamily" Value="{StaticResource SymbolThemeFontFamily}" />
+        <Setter Property="FontSize" Value="18" />
+        <Setter Property="Resources">
+            <Setter.Value>
+                <ResourceDictionary>
+                    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#26FFFFFF" />
+                    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#14FFFFFF" />
+                    <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#CCFFFFFF" />
+                </ResourceDictionary>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Season and filter chips. -->
+    <Style x:Key="VeyraChipToggleStyle" TargetType="ToggleButton" BasedOn="{StaticResource DefaultToggleButtonStyle}">
+        <Setter Property="CornerRadius" Value="{StaticResource VeyraPillRadius}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="#14FFFFFF" />
+        <Setter Property="Padding" Value="16,7" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Resources">
+            <Setter.Value>
+                <ResourceDictionary>
+                    <SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver" Color="#24FFFFFF" />
+                    <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#FFEDEDED" />
+                    <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="#FF000000" />
+                    <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="#FF000000" />
+                </ResourceDictionary>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Card containers: no border, no shadow, hover lifts the artwork only. -->
+    <Style x:Key="VeyraCardItemStyle" TargetType="GridViewItem" BasedOn="{StaticResource DefaultGridViewItemStyle}">
+        <Setter Property="Margin" Value="0,0,14,14" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="{StaticResource VeyraPosterRadius}" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style x:Key="VeyraRowItemStyle" TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+        <Setter Property="Margin" Value="0,0,14,0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="CornerRadius" Value="{StaticResource VeyraPosterRadius}" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    </Style>
+</ResourceDictionary>

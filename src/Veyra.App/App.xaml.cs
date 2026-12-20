@@ -1,0 +1,43 @@
+using Microsoft.UI.Xaml;
+using Veyra.App.Platform;
+using Veyra.Core.Http;
+using Veyra.Presentation.Services;
+
+namespace Veyra.App;
+
+/// <summary>Composition root: builds the session and platform services, then opens the main window.</summary>
+public partial class App : Application
+{
+    public App()
+    {
+        InitializeComponent();
+        UnhandledException += (_, e) =>
+        {
+            Diagnostics.Log("Unhandled: " + e.Exception);
+            e.Handled = true;
+        };
+    }
+
+    public static AppSession Session { get; private set; } = null!;
+
+    public static WindowsDeviceInfo Device { get; private set; } = null!;
+
+    public static MainWindow MainWindow { get; private set; } = null!;
+
+    protected override void OnLaunched(LaunchActivatedEventArgs args)
+    {
+        var settings = new JsonSettingsStore(AppPaths.Data);
+        var secrets = new DpapiSecretStore(AppPaths.Data);
+        Device = new WindowsDeviceInfo();
+        DeviceRecord device = settings.Read<DeviceRecord>("device") ?? new DeviceRecord(ClientIdentity.NewDeviceId());
+        settings.Write("device", device);
+
+        var identity = new ClientIdentity(device.DeviceId, Device.DeviceName, AppInfo.Version, Device.OsVersion, AppInfo.Build, AppInfo.Channel);
+        Session = new AppSession(identity, secrets, settings);
+        MainWindow = new MainWindow();
+        Device.Attach(MainWindow);
+        MainWindow.Activate();
+    }
+
+    private sealed record DeviceRecord(string DeviceId);
+}

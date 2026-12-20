@@ -1,0 +1,70 @@
+<ResourceDictionary
+    x:Class="Veyra.App.Views.CardTemplates"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:app="using:Veyra.App"
+    xmlns:vm="using:Veyra.Presentation.ViewModels">
+
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="ms-appx:///Themes/Veyra.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <!-- Portrait poster card (2:3). -->
+    <DataTemplate x:Key="PosterCardTemplate" x:DataType="vm:MediaCard">
+        <StackPanel Width="160" Spacing="6" AutomationProperties.Name="{x:Bind AccessibleName}">
+            <Grid Height="240" CornerRadius="{StaticResource VeyraPosterRadius}" Background="{StaticResource VeyraPosterPlaceholderBrush}">
+                <TextBlock Text="{x:Bind Initials}" FontSize="40" FontWeight="Bold" Opacity="0.25"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Image Source="{x:Bind app:Ui.ImageSized(Image, 320)}" Stretch="UniformToFill" />
+                <Border Background="#E6000000" CornerRadius="10" Padding="7,2" Margin="6"
+                        HorizontalAlignment="Right" VerticalAlignment="Top"
+                        Visibility="{x:Bind app:Ui.Visible(HasUnplayedCount)}">
+                    <TextBlock Text="{x:Bind app:Ui.Count(UnplayedCount)}" FontSize="11" FontWeight="Bold" />
+                </Border>
+                <Border Width="22" Height="22" CornerRadius="11" Background="#FFEDEDED" Margin="6"
+                        HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="{x:Bind app:Ui.Visible(IsPlayed)}">
+                    <FontIcon Glyph="&#xE73E;" FontSize="11" Foreground="Black" />
+                </Border>
+                <Grid Height="4" VerticalAlignment="Bottom" Background="#59000000" Visibility="{x:Bind app:Ui.Visible(HasProgress)}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="{x:Bind app:Ui.Star(Progress)}" />
+                        <ColumnDefinition Width="{x:Bind app:Ui.StarRemainder(Progress)}" />
+                    </Grid.ColumnDefinitions>
+                    <Rectangle Fill="#FFEDEDED" />
+                </Grid>
+            </Grid>
+            <TextBlock Text="{x:Bind Title}" Style="{StaticResource VeyraCardTitleStyle}" />
+            <TextBlock Text="{x:Bind Subtitle}" Style="{StaticResource VeyraMetaStyle}" Margin="0,-4,0,0" />
+        </StackPanel>
+    </DataTemplate>
+
+    <!-- Landscape thumbnail card (16:9), used for Continue Watching. -->
+    <DataTemplate x:Key="LandscapeCardTemplate" x:DataType="vm:MediaCard">
+        <StackPanel Width="304" Spacing="6" AutomationProperties.Name="{x:Bind AccessibleName}">
+            <Grid Height="171" CornerRadius="{StaticResource VeyraStillRadius}" Background="{StaticResource VeyraPosterPlaceholderBrush}">
+                <TextBlock Text="{x:Bind Initials}" FontSize="40" FontWeight="Bold" Opacity="0.25"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Image Source="{x:Bind app:Ui.ImageSized(Image, 608)}" Stretch="UniformToFill" />
+                <Grid Height="4" VerticalAlignment="Bottom" Background="#59000000" Visibility="{x:Bind app:Ui.Visible(HasProgress)}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="{x:Bind app:Ui.Star(Progress)}" />
+                        <ColumnDefinition Width="{x:Bind app:Ui.StarRemainder(Progress)}" />
+                    </Grid.ColumnDefinitions>
+                    <Rectangle Fill="#FFEDEDED" />
+                </Grid>
+            </Grid>
+            <TextBlock Text="{x:Bind Title}" Style="{StaticResource VeyraCardTitleStyle}" />
+            <TextBlock Text="{x:Bind Subtitle}" Style="{StaticResource VeyraMetaStyle}" Margin="0,-4,0,0" />
+        </StackPanel>
+    </DataTemplate>
+
+    <!-- Cast / people card. -->
+    <DataTemplate x:Key="PersonCardTemplate" x:DataType="vm:PersonCard">
+        <StackPanel Width="120" Spacing="6" AutomationProperties.Name="{x:Bind Name}">
+            <PersonPicture Width="104" Height="104" DisplayName="{x:Bind Name}" Initials="{x:Bind Initials}"
+                           ProfilePicture="{x:Bind app:Ui.ImageSized(Photo, 208)}" />
+            <TextBlock Text="{x:Bind Name}" Style="{StaticResource VeyraCardTitleStyle}" HorizontalAlignment="Center" />
+            <TextBlock Text="{x:Bind Role}" Style="{StaticResource VeyraMetaStyle}" HorizontalAlignment="Center" Margin="0,-4,0,0" />
+        </StackPanel>
+    </DataTemplate>
+</ResourceDictionary>

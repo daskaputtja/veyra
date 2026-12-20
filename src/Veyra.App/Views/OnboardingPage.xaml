@@ -1,0 +1,163 @@
+<Page
+    x:Class="Veyra.App.Views.OnboardingPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:app="using:Veyra.App"
+    xmlns:vm="using:Veyra.Presentation.ViewModels"
+    xmlns:svc="using:Veyra.Presentation.Services"
+    Background="{StaticResource VeyraBackgroundBrush}">
+
+    <Grid>
+        <!-- Quiet ambient glow behind the card, monochrome like Silo's onboarding. -->
+        <Ellipse Width="900" Height="900" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.55">
+            <Ellipse.Fill>
+                <RadialGradientBrush>
+                    <GradientStop Offset="0" Color="#1AFFFFFF" />
+                    <GradientStop Offset="1" Color="#00FFFFFF" />
+                </RadialGradientBrush>
+            </Ellipse.Fill>
+        </Ellipse>
+
+        <!-- Step 1: server -->
+        <StackPanel Width="440" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="18"
+                    Visibility="{x:Bind app:Ui.Visible(ViewModel.IsServerStep), Mode=OneWay}">
+            <Image Source="ms-appx:///Assets/VeyraMark.png" Width="56" Height="56" HorizontalAlignment="Left" />
+            <StackPanel Spacing="6">
+                <TextBlock Text="Connect to your Silo server" Style="{StaticResource VeyraPageTitleStyle}" />
+                <TextBlock Style="{StaticResource VeyraBodyStyle}"
+                           Text="Enter the address you use for Silo in your browser. Veyra finds the right port and protocol." />
+            </StackPanel>
+            <TextBox x:Name="AddressBox" Header="Server address" PlaceholderText="silo.example.com or 192.168.1.20:8090"
+                     Text="{x:Bind ViewModel.ServerAddress, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                     KeyDown="OnAddressKeyDown" IsSpellCheckEnabled="False" />
+            <InfoBar Severity="Error" IsClosable="False" IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"
+                     Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}" />
+            <HyperlinkButton Content="Open setup in your browser" NavigateUri="{x:Bind ViewModel.SetupUri, Mode=OneWay}"
+                             Visibility="{x:Bind app:Ui.VisibleIf(ViewModel.SetupUri), Mode=OneWay}" />
+            <Grid>
+                <Button Style="{StaticResource VeyraPrimaryPillButtonStyle}" Content="Connect" HorizontalAlignment="Stretch"
+                        Command="{x:Bind ViewModel.ConnectCommand}" IsEnabled="{x:Bind app:Ui.Not(ViewModel.IsBusy), Mode=OneWay}" />
+                <ProgressRing IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" Width="20" Height="20" Foreground="Black"
+                              HorizontalAlignment="Right" Margin="0,0,16,0" />
+            </Grid>
+            <StackPanel Spacing="8" Visibility="{x:Bind app:Ui.Visible(ViewModel.HasRecentServers), Mode=OneWay}">
+                <TextBlock Text="RECENT" Style="{StaticResource VeyraCaptionCapsStyle}" Margin="0,8,0,0" />
+                <ItemsControl ItemsSource="{x:Bind ViewModel.RecentServers}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="svc:SavedServer">
+                            <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,0,0,6"
+                                    Background="{StaticResource VeyraFillSubtleBrush}" BorderThickness="0" CornerRadius="10" Padding="14,10"
+                                    Click="OnRecentServerClick" Tag="{x:Bind}">
+                                <StackPanel>
+                                    <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" />
+                                    <TextBlock Text="{x:Bind BaseUrl}" Style="{StaticResource VeyraMetaStyle}" />
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+            <TextBlock Style="{StaticResource VeyraMetaStyle}" TextWrapping="Wrap" Margin="0,12,0,0"
+                       Text="Veyra is an independent Windows client for Silo. It is not made or endorsed by Silo Media L.L.C." />
+        </StackPanel>
+
+        <!-- Step 2: account -->
+        <Grid HorizontalAlignment="Center" VerticalAlignment="Center" ColumnSpacing="56"
+              Visibility="{x:Bind app:Ui.Visible(ViewModel.IsSignInStep), Mode=OneWay}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="400" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="340" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Spacing="16">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="SIGN IN" Style="{StaticResource VeyraCaptionCapsStyle}" />
+                    <TextBlock Text="{x:Bind ViewModel.ServerName, Mode=OneWay}" Style="{StaticResource VeyraPageTitleStyle}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <TextBox Header="Username or email" Text="{x:Bind ViewModel.Username, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsSpellCheckEnabled="False" />
+                <PasswordBox x:Name="PasswordInput" Header="Password" PasswordChanged="OnPasswordChanged" KeyDown="OnPasswordKeyDown" />
+                <InfoBar Severity="Error" IsClosable="False" IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"
+                         Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}" />
+                <Button Style="{StaticResource VeyraPrimaryPillButtonStyle}" Content="Sign in" HorizontalAlignment="Stretch"
+                        Command="{x:Bind ViewModel.SignInCommand}" IsEnabled="{x:Bind app:Ui.Not(ViewModel.IsBusy), Mode=OneWay}" />
+                <HyperlinkButton Content="Use a different server" Command="{x:Bind ViewModel.ChangeServerCommand}" Padding="0" />
+            </StackPanel>
+
+            <Rectangle Grid.Column="1" Width="1" Fill="{StaticResource VeyraHairlineBrush}"
+                       Visibility="{x:Bind app:Ui.Visible(ViewModel.DeviceSignInAvailable), Mode=OneWay}" />
+
+            <StackPanel Grid.Column="2" Spacing="14" VerticalAlignment="Center"
+                        Visibility="{x:Bind app:Ui.Visible(ViewModel.DeviceSignInAvailable), Mode=OneWay}">
+                <TextBlock Text="Sign in with your phone" Style="{StaticResource VeyraSectionTitleStyle}" />
+                <TextBlock Style="{StaticResource VeyraBodyStyle}"
+                           Text="Get a code here, then approve it from Silo on any device where you're already signed in." />
+                <Button Style="{StaticResource VeyraPillButtonStyle}" Content="Get a sign-in code"
+                        Command="{x:Bind ViewModel.StartDeviceSignInCommand}"
+                        Visibility="{x:Bind app:Ui.Hidden(ViewModel.HasDeviceCode), Mode=OneWay}" />
+                <Border Background="{StaticResource VeyraElevatedBrush}" CornerRadius="{StaticResource VeyraCardRadius}" Padding="22"
+                        Visibility="{x:Bind app:Ui.Visible(ViewModel.HasDeviceCode), Mode=OneWay}">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="{x:Bind ViewModel.DeviceCode, Mode=OneWay}" FontSize="40" FontWeight="Bold"
+                                   CharacterSpacing="80" FontFamily="Cascadia Mono, Consolas" IsTextSelectionEnabled="True" />
+                        <TextBlock Text="{x:Bind ViewModel.DeviceCodeStatus, Mode=OneWay}" Style="{StaticResource VeyraBodyStyle}" FontSize="13" />
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <ProgressRing IsActive="True" Width="16" Height="16" />
+                            <TextBlock Text="Waiting for approval" Style="{StaticResource VeyraMetaStyle}" />
+                        </StackPanel>
+                        <HyperlinkButton Content="Cancel" Padding="0" Command="{x:Bind ViewModel.CancelDeviceSignInCommand}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+
+        <!-- Step 3: profiles -->
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="40"
+                    Visibility="{x:Bind app:Ui.Visible(ViewModel.IsProfilesStep), Mode=OneWay}">
+            <TextBlock Text="Who's watching?" Style="{StaticResource VeyraHeroTitleStyle}" HorizontalAlignment="Center" FontSize="40" />
+            <ItemsControl ItemsSource="{x:Bind ViewModel.Profiles}" HorizontalAlignment="Center">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" Spacing="28" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ProfileChoice">
+                        <Button Background="Transparent" BorderThickness="0" Padding="8" CornerRadius="16"
+                                Click="OnProfileClick" Tag="{x:Bind}" AutomationProperties.Name="{x:Bind Name}">
+                            <StackPanel Spacing="12" Width="132">
+                                <Grid Width="120" Height="120">
+                                    <PersonPicture Width="120" Height="120" DisplayName="{x:Bind Name}" Initials="{x:Bind Initial}"
+                                                   ProfilePicture="{x:Bind app:Ui.Image(Avatar)}" />
+                                    <Border Width="34" Height="34" CornerRadius="17" Background="#E6000000"
+                                            HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                            Visibility="{x:Bind app:Ui.Visible(IsLocked)}">
+                                        <FontIcon Glyph="&#xE72E;" FontSize="14" />
+                                    </Border>
+                                </Grid>
+                                <TextBlock Text="{x:Bind Name}" HorizontalAlignment="Center" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <StackPanel Width="300" Spacing="12" HorizontalAlignment="Center"
+                        Visibility="{x:Bind app:Ui.Visible(ViewModel.IsPinPromptOpen), Mode=OneWay}">
+                <TextBlock Text="Enter PIN" Style="{StaticResource VeyraSectionTitleStyle}" HorizontalAlignment="Center" />
+                <PasswordBox x:Name="PinInput" InputScope="NumericPin" MaxLength="12" HorizontalAlignment="Stretch"
+                             PasswordChanged="OnPinChanged" KeyDown="OnPinKeyDown" />
+                <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center">
+                    <Button Style="{StaticResource VeyraPillButtonStyle}" Content="Cancel" Command="{x:Bind ViewModel.CancelPinCommand}" />
+                    <Button Style="{StaticResource VeyraPrimaryPillButtonStyle}" Content="Continue" Command="{x:Bind ViewModel.SubmitPinCommand}" />
+                </StackPanel>
+            </StackPanel>
+
+            <InfoBar Severity="Error" IsClosable="False" MaxWidth="480" IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"
+                     Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}" />
+            <HyperlinkButton Content="Sign out" HorizontalAlignment="Center" Command="{x:Bind ViewModel.SignOutCommand}" />
+        </StackPanel>
+
+        <ProgressRing IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" Width="28" Height="28"
+                      HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,48" />
+    </Grid>
+</Page>

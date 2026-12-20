@@ -1,0 +1,38 @@
+<Page
+    x:Class="Veyra.App.Views.SearchPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:app="using:Veyra.App"
+    Background="{StaticResource VeyraBackgroundBrush}">
+
+    <ScrollViewer>
+        <StackPanel Padding="48,28,48,48" Spacing="20">
+            <TextBox x:Name="QueryBox" PlaceholderText="Search films, series and people" FontSize="20" MaxWidth="720"
+                     HorizontalAlignment="Left" Width="720" IsSpellCheckEnabled="False"
+                     Text="{x:Bind ViewModel.Query, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+            <StackPanel Spacing="12" Visibility="{x:Bind app:Ui.Visible(HasPeople), Mode=OneWay}">
+                <TextBlock Text="People" Style="{StaticResource VeyraSectionTitleStyle}" />
+                <ListView ItemsSource="{x:Bind ViewModel.People}" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnPersonClick"
+                          ItemTemplate="{StaticResource PersonCardTemplate}" ItemContainerStyle="{StaticResource VeyraRowItemStyle}"
+                          ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Hidden"
+                          ScrollViewer.VerticalScrollMode="Disabled">
+                    <ListView.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <ItemsStackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ListView.ItemsPanel>
+                </ListView>
+            </StackPanel>
+
+            <StackPanel Spacing="12">
+                <TextBlock Text="Titles" Style="{StaticResource VeyraSectionTitleStyle}" Visibility="{x:Bind app:Ui.Visible(ViewModel.HasSearched), Mode=OneWay}" />
+                <GridView ItemsSource="{x:Bind ViewModel.Results}" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnItemClick"
+                          ItemTemplate="{StaticResource PosterCardTemplate}" ItemContainerStyle="{StaticResource VeyraCardItemStyle}" />
+                <TextBlock Text="No matches. Try the full title." Style="{StaticResource VeyraBodyStyle}"
+                           Visibility="{x:Bind app:Ui.Visible(ViewModel.NoResults), Mode=OneWay}" />
+            </StackPanel>
+            <ProgressRing IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" HorizontalAlignment="Left" />
+        </StackPanel>
+    </ScrollViewer>
+</Page>
