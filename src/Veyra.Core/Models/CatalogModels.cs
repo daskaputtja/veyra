@@ -37,7 +37,7 @@ public sealed record CatalogItemUserState(bool Played, bool IsFavorite, bool InW
 
 public sealed record CatalogItemOverlay(
     string? Resolution,
-    bool? Hdr,
+    string? Hdr,
     string? Audio,
     string? AudioChannels,
     string? VideoCodec,
@@ -144,7 +144,7 @@ public sealed record Section
 
     public string? LibraryId { get; init; }
 
-    public IReadOnlyList<CatalogItem> Items { get; init; } = [];
+    public IReadOnlyList<CatalogItem> Items { get; init => field = value ?? []; } = [];
 
     public IReadOnlyList<SectionCollectionCard>? Collections { get; init; }
 
@@ -331,7 +331,7 @@ public sealed record CatalogItemDetail
 
     public string? ContentRating { get; init; }
 
-    public IReadOnlyList<string> Genres { get; init; } = [];
+    public IReadOnlyList<string> Genres { get; init => field = value ?? []; } = [];
 
     public IReadOnlyList<string>? Studios { get; init; }
 
@@ -343,7 +343,7 @@ public sealed record CatalogItemDetail
 
     public string? ShowStatus { get; init; }
 
-    public IReadOnlyList<CatalogRating> Ratings { get; init; } = [];
+    public IReadOnlyList<CatalogRating> Ratings { get; init => field = value ?? []; } = [];
 
     public string? PosterUrl { get; init; }
 
@@ -363,11 +363,11 @@ public sealed record CatalogItemDetail
 
     public int? EpisodeCount { get; init; }
 
-    public IReadOnlyList<CastCredit> Cast { get; init; } = [];
+    public IReadOnlyList<CastCredit> Cast { get; init => field = value ?? []; } = [];
 
-    public IReadOnlyList<CrewCredit> Crew { get; init; } = [];
+    public IReadOnlyList<CrewCredit> Crew { get; init => field = value ?? []; } = [];
 
-    public IReadOnlyList<FileVersion> Versions { get; init; } = [];
+    public IReadOnlyList<FileVersion> Versions { get; init => field = value ?? []; } = [];
 
     public CatalogItemUserState? UserState { get; init; }
 

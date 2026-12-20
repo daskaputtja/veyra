@@ -40,6 +40,7 @@ public partial class App : Application
 
     private static void Launch()
     {
+        Veyra.Presentation.ViewModels.ViewModelBase.ErrorLogged += (sender, ex) => Diagnostics.Log($"{sender?.GetType().Name}: {ex}");
         Diagnostics.Log($"Starting Veyra {AppInfo.Version} on Windows {Environment.OSVersion.Version}");
         var settings = new JsonSettingsStore(AppPaths.Data);
         var secrets = new DpapiSecretStore(AppPaths.Data);

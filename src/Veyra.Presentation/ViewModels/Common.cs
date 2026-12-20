@@ -16,6 +16,9 @@ public abstract partial class ViewModelBase : ObservableObject
 
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
 
+    /// <summary>Raised for unexpected failures so the app can write them to its log.</summary>
+    public static event EventHandler<Exception>? ErrorLogged;
+
     partial void OnErrorMessageChanged(string? value) => OnPropertyChanged(nameof(HasError));
 
     /// <summary>Runs <paramref name="work"/> with busy state and turns failures into a readable message.</summary>
@@ -44,6 +47,18 @@ public abstract partial class ViewModelBase : ObservableObject
         catch (Veyra.Core.Servers.ServerConnectException ex)
         {
             ErrorMessage = ex.Message;
+        }
+        catch (System.Text.Json.JsonException ex)
+        {
+            ErrorLogged?.Invoke(this, ex);
+            ErrorMessage = "The server sent data Veyra couldn't read. Check for a Veyra update. (" + ex.Path + ")";
+        }
+#pragma warning disable CA1031 // Screens must report every failure instead of failing silently.
+        catch (Exception ex) when (ex is not OperationCanceledException)
+#pragma warning restore CA1031
+        {
+            ErrorLogged?.Invoke(this, ex);
+            ErrorMessage = "Something went wrong: " + ex.Message;
         }
         finally
         {

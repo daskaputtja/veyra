@@ -81,13 +81,13 @@ public sealed record WatchFileVersion
 
     public bool TrickplayAvailable { get; init; }
 
-    public IReadOnlyList<WatchAudioTrack> AudioTracks { get; init; } = [];
+    public IReadOnlyList<WatchAudioTrack> AudioTracks { get; init => field = value ?? []; } = [];
 
-    public IReadOnlyList<WatchSubtitleTrack> SubtitleTracks { get; init; } = [];
+    public IReadOnlyList<WatchSubtitleTrack> SubtitleTracks { get; init => field = value ?? []; } = [];
 
-    public IReadOnlyList<WatchChapter> Chapters { get; init; } = [];
+    public IReadOnlyList<WatchChapter> Chapters { get; init => field = value ?? []; } = [];
 
-    public IReadOnlyList<MarkerOccurrence> MarkerSegments { get; init; } = [];
+    public IReadOnlyList<MarkerOccurrence> MarkerSegments { get; init => field = value ?? []; } = [];
 
     public WatchMarker? Intro { get; init; }
 
@@ -168,7 +168,7 @@ public sealed record WatchDetail
 
     public string? BackdropUrl { get; init; }
 
-    public IReadOnlyList<WatchFileVersion> Versions { get; init; } = [];
+    public IReadOnlyList<WatchFileVersion> Versions { get; init => field = value ?? []; } = [];
 
     public IReadOnlyList<WatchPlaybackVariant>? PlaybackVariants { get; init; }
 
@@ -315,11 +315,11 @@ public sealed record PlaybackPlan
 
     public required SubtitleDecisionV3 Subtitle { get; init; }
 
-    public IReadOnlyList<AvailableQualityV3> AvailableQualities { get; init; } = [];
+    public IReadOnlyList<AvailableQualityV3> AvailableQualities { get; init => field = value ?? []; } = [];
 
     public string? ActiveQuality { get; init; }
 
-    public IReadOnlyList<DegradationWarningV3> DegradationWarnings { get; init; } = [];
+    public IReadOnlyList<DegradationWarningV3> DegradationWarnings { get; init => field = value ?? []; } = [];
 
     public string? DecisionReason { get; init; }
 
