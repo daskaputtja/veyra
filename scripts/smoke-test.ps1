@@ -16,6 +16,14 @@ $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 $bmp = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
 [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
 $bmp.Save((Join-Path $OutDir 'desktop.png'), [System.Drawing.Imaging.ImageFormat]::Png)
+# A small JPEG copy, base64 in the log, so the screenshot can be read without downloading artifacts.
+$small = New-Object System.Drawing.Bitmap $bmp, ([int]($bounds.Width * 0.6)), ([int]($bounds.Height * 0.6))
+$ms = New-Object System.IO.MemoryStream
+$codec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq 'image/jpeg'
+$params = New-Object System.Drawing.Imaging.EncoderParameters 1
+$params.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality), 70L
+$small.Save($ms, $codec, $params)
+"SCREENSHOT-BEGIN"; [Convert]::ToBase64String($ms.ToArray()) -split '(.{1000})' | Where-Object { $_ }; "SCREENSHOT-END"
 
 $log = Join-Path $env:LOCALAPPDATA 'Veyra\Logs\veyra.log'
 if (Test-Path $log) { Copy-Item $log $OutDir; "---- veyra.log ----"; Get-Content $log }
