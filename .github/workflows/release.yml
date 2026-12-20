@@ -1,9 +1,15 @@
 name: Release
 
-# Push a version tag (e.g. v0.2.0) to build VeyraSetup.exe and publish it, with update packages,
-# to this repository's Releases. Installed copies of Veyra update themselves from there.
+# Builds VeyraSetup.exe and publishes it, with update packages, to this repository's Releases.
+# Start it from Actions > Release > Run workflow (enter a version), or by pushing a tag like v0.3.0.
+# Installed copies of Veyra update themselves from the releases.
 
 on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, e.g. 0.3.0"
+        required: true
   push:
     tags: ["v*.*.*"]
 
@@ -23,8 +29,9 @@ jobs:
         id: version
         shell: pwsh
         run: |
-          $v = "${{ github.ref_name }}".TrimStart('v')
-          if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "Tag must look like v1.2.3, got ${{ github.ref_name }}" }
+          $v = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ inputs.version }}" } else { "${{ github.ref_name }}" }
+          $v = $v.Trim().TrimStart('v')
+          if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "Version must look like 1.2.3, got '$v'" }
           "value=$v" >> $env:GITHUB_OUTPUT
 
       - name: Require the update token
@@ -72,4 +79,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: >
           vpk upload github --repoUrl https://github.com/${{ github.repository }} --token $env:GH_TOKEN
-          --publish --tag ${{ github.ref_name }} --releaseName "Veyra ${{ steps.version.outputs.value }}"
+          --publish --tag v${{ steps.version.outputs.value }} --releaseName "Veyra ${{ steps.version.outputs.value }}"
