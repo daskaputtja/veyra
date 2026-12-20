@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Shapes;
 using Veyra.App.Platform;
 using Veyra.Core.Playback;
 using Veyra.Mpv;
+using Veyra.Presentation.Services;
 using Veyra.Presentation.ViewModels;
 using Windows.System;
 using WinRT.Interop;
@@ -90,8 +91,28 @@ public sealed partial class PlayerWindow : Window
     {
         try
         {
+            Diagnostics.Log($"Player: opening {request.ContentId} (resume={request.Resume}, file={request.FileId ?? "default"})");
+            ViewModel.StyleSkipped += (_, names) => Diagnostics.Log("Player: this mpv lacks subtitle properties: " + names);
+            ViewModel.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(PlayerViewModel.StreamInfo) && ViewModel.StreamInfo.Length > 0)
+                {
+                    Diagnostics.Log("Player: plan " + ViewModel.StreamInfo);
+                }
+                else if (e.PropertyName == nameof(PlayerViewModel.ErrorMessage) && ViewModel.ErrorMessage is { } error)
+                {
+                    Diagnostics.Log("Player: error " + error);
+                }
+            };
             _mpv = MpvPlayer.Create(ViewModel.CreatePlayerOptions(_video.Handle));
-            _mpv.Log += (_, e) => Diagnostics.Log($"mpv[{e.Level}] {e.Prefix}: {e.Text}");
+            Diagnostics.Log($"Player: mpv {_mpv.GetString("mpv-version")} started");
+            _mpv.Log += (_, e) =>
+            {
+                if (e.Level is "fatal" or "error" or "warn" || e.Prefix is "cplayer" or "vo/gpu-next" or "vd" or "ad" or "ao" or "ffmpeg")
+                {
+                    Diagnostics.Log($"mpv[{e.Level}] {e.Prefix}: {e.Text}");
+                }
+            };
             await ViewModel.StartAsync(_mpv, request);
         }
         catch (DllNotFoundException)
@@ -124,9 +145,23 @@ public sealed partial class PlayerWindow : Window
     {
         _closing = true;
         _hideTimer.Stop();
-        await ViewModel.DisposeAsync();
+        Diagnostics.Log("Player: closing");
+        try
+        {
+            await ViewModel.DisposeAsync();
+        }
+#pragma warning disable CA1031 // Closing must always release mpv and the video window.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            Diagnostics.Log("Player: stop failed: " + ex);
+        }
+
+        // mpv must stop drawing before its window goes away.
         _mpv?.Dispose();
+        _mpv = null;
         _video.Dispose();
+        Diagnostics.Log("Player: closed");
     }
 
     // ---- controls visibility ----
@@ -195,6 +230,21 @@ public sealed partial class PlayerWindow : Window
             case VirtualKey.Down:
                 ViewModel.ChangeVolume(-5);
                 break;
+            case VirtualKey.Z when Ctrl():
+                ViewModel.AdjustAudioOffset(-0.1);
+                break;
+            case VirtualKey.X when Ctrl():
+                ViewModel.AdjustAudioOffset(0.1);
+                break;
+            case VirtualKey.Z when Shift():
+                ViewModel.AdjustSubtitleOffset(0);
+                break;
+            case VirtualKey.Z:
+                ViewModel.AdjustSubtitleOffset(-0.1);
+                break;
+            case VirtualKey.X:
+                ViewModel.AdjustSubtitleOffset(0.1);
+                break;
             case VirtualKey.M:
                 ViewModel.ToggleMuteCommand.Execute(null);
                 break;
@@ -237,6 +287,12 @@ public sealed partial class PlayerWindow : Window
 
         e.Handled = handled;
     }
+
+    private static bool Ctrl() =>
+        Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
+
+    private static bool Shift() =>
+        Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Shift).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
 
     private void OnFullScreenClick(object sender, RoutedEventArgs e) => ToggleFullScreen();
 
@@ -345,18 +401,80 @@ public sealed partial class PlayerWindow : Window
 
     // ---- menus ----
 
-    private void OnSubtitlesClick(object sender, RoutedEventArgs e) =>
-        ShowMenu((FrameworkElement)sender, ("Subtitles", ViewModel.SubtitleOptions, ViewModel.SelectSubtitleCommand));
+    private void OnSubtitlesClick(object sender, RoutedEventArgs e)
+    {
+        MenuFlyout menu = BuildMenu(("Subtitles", ViewModel.SubtitleOptions, ViewModel.SelectSubtitleCommand));
+        menu.Items.Add(new MenuFlyoutSeparator());
+        SubtitleStyle style = ViewModel.SubtitleStyle;
+        menu.Items.Add(Choices("Size", SubtitleStyle.Sizes.Select(x => (x.Label, x.Percent == style.SizePercent,
+            (Action)(() => ViewModel.SetSubtitleStyle(ViewModel.SubtitleStyle with { SizePercent = x.Percent }))))));
+        menu.Items.Add(Choices("Colour", SubtitleStyle.Colors.Select(x => (x.Label, x.Color == style.Color,
+            (Action)(() => ViewModel.SetSubtitleStyle(ViewModel.SubtitleStyle with { Color = x.Color }))))));
+        menu.Items.Add(Choices("Background", SubtitleStyle.Backgrounds.Select(x => (x.Label, x.Value == style.Background,
+            (Action)(() => ViewModel.SetSubtitleStyle(ViewModel.SubtitleStyle with { Background = x.Value }))))));
+        menu.Items.Add(SyncMenu("Sync", ViewModel.SubtitleOffset, ViewModel.AdjustSubtitleOffset, "Z", "X", "Shift+Z"));
+        Show(menu, (FrameworkElement)sender);
+    }
 
-    private void OnAudioClick(object sender, RoutedEventArgs e) =>
-        ShowMenu((FrameworkElement)sender, ("Audio", ViewModel.AudioOptions, ViewModel.SelectAudioCommand));
+    private void OnAudioClick(object sender, RoutedEventArgs e)
+    {
+        MenuFlyout menu = BuildMenu(("Audio", ViewModel.AudioOptions, ViewModel.SelectAudioCommand));
+        menu.Items.Add(new MenuFlyoutSeparator());
+        menu.Items.Add(SyncMenu("Audio sync", ViewModel.AudioOffset, ViewModel.AdjustAudioOffset, "Ctrl+Z", "Ctrl+X", null));
+        Show(menu, (FrameworkElement)sender);
+    }
+
+    private static MenuFlyoutSubItem Choices(string title, IEnumerable<(string Label, bool Selected, Action Apply)> items)
+    {
+        var sub = new MenuFlyoutSubItem { Text = title };
+        foreach ((string label, bool selected, Action apply) in items)
+        {
+            var item = new RadioMenuFlyoutItem { Text = label, IsChecked = selected, GroupName = title };
+            item.Click += (_, _) => apply();
+            sub.Items.Add(item);
+        }
+
+        return sub;
+    }
+
+    private static MenuFlyoutSubItem SyncMenu(string title, double current, Action<double> adjust, string earlierKey, string laterKey, string? resetKey)
+    {
+        var sub = new MenuFlyoutSubItem { Text = $"{title}  ({current:+0.0;-0.0;0.0} s)" };
+        var earlier = new MenuFlyoutItem { Text = $"Earlier by 0.1 s    {earlierKey}" };
+        earlier.Click += (_, _) => adjust(-0.1);
+        var later = new MenuFlyoutItem { Text = $"Later by 0.1 s    {laterKey}" };
+        later.Click += (_, _) => adjust(0.1);
+        var earlierBig = new MenuFlyoutItem { Text = "Earlier by 1 s" };
+        earlierBig.Click += (_, _) => adjust(-1);
+        var laterBig = new MenuFlyoutItem { Text = "Later by 1 s" };
+        laterBig.Click += (_, _) => adjust(1);
+        var reset = new MenuFlyoutItem { Text = resetKey is null ? "Reset" : $"Reset    {resetKey}" };
+        reset.Click += (_, _) => adjust(0);
+        sub.Items.Add(earlier);
+        sub.Items.Add(later);
+        sub.Items.Add(earlierBig);
+        sub.Items.Add(laterBig);
+        sub.Items.Add(new MenuFlyoutSeparator());
+        sub.Items.Add(reset);
+        return sub;
+    }
 
     private void OnSettingsClick(object sender, RoutedEventArgs e) =>
         ShowMenu((FrameworkElement)sender,
             ("Quality", ViewModel.QualityOptions, ViewModel.SelectQualityCommand),
             ("Speed", ViewModel.SpeedOptions, ViewModel.SelectSpeedCommand));
 
-    private void ShowMenu(FrameworkElement anchor, params (string Title, IEnumerable<TrackOption> Options, System.Windows.Input.ICommand Command)[] groups)
+    private void ShowMenu(FrameworkElement anchor, params (string Title, IEnumerable<TrackOption> Options, System.Windows.Input.ICommand Command)[] groups) =>
+        Show(BuildMenu(groups), anchor);
+
+    private void Show(MenuFlyout menu, FrameworkElement anchor)
+    {
+        _hideTimer.Stop();
+        menu.Closed += (_, _) => ShowControls();
+        menu.ShowAt(anchor);
+    }
+
+    private static MenuFlyout BuildMenu(params (string Title, IEnumerable<TrackOption> Options, System.Windows.Input.ICommand Command)[] groups)
     {
         var menu = new MenuFlyout { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.TopEdgeAlignedRight };
         foreach ((string title, IEnumerable<TrackOption> options, System.Windows.Input.ICommand command) in groups)
@@ -386,8 +504,6 @@ public sealed partial class PlayerWindow : Window
             }
         }
 
-        _hideTimer.Stop();
-        menu.Closed += (_, _) => ShowControls();
-        menu.ShowAt(anchor);
+        return menu;
     }
 }

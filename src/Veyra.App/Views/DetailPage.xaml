@@ -3,6 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:app="using:Veyra.App"
+    xmlns:platform="using:Veyra.App.Platform"
     xmlns:vm="using:Veyra.Presentation.ViewModels"
     Background="{StaticResource VeyraBackgroundBrush}">
 
@@ -12,7 +13,7 @@
 
                 <!-- Hero -->
                 <Grid MinHeight="600">
-                    <Image Source="{x:Bind app:Ui.ImageSized(ViewModel.Backdrop, 1920), Mode=OneWay}" Stretch="UniformToFill"
+                    <Image platform:RemoteImage.Uri="{x:Bind ViewModel.Backdrop, Mode=OneWay}" platform:RemoteImage.Width="1920" Stretch="UniformToFill"
                            VerticalAlignment="Top" Height="600" />
                     <Rectangle Fill="{StaticResource VeyraHeroSideScrimBrush}" Height="600" VerticalAlignment="Top" />
                     <Rectangle Fill="{StaticResource VeyraHeroScrimBrush}" Height="600" VerticalAlignment="Top" />
@@ -24,7 +25,7 @@
                                 <Run Text="{x:Bind ViewModel.Item.SeriesTitle, Mode=OneWay}" />
                             </TextBlock>
                         </HyperlinkButton>
-                        <Image Source="{x:Bind app:Ui.ImageSized(ViewModel.Logo, 840), Mode=OneWay}" MaxHeight="140" MaxWidth="460"
+                        <Image platform:RemoteImage.Uri="{x:Bind ViewModel.Logo, Mode=OneWay}" platform:RemoteImage.Width="840" MaxHeight="140" MaxWidth="460"
                                HorizontalAlignment="Left" Stretch="Uniform" Visibility="{x:Bind app:Ui.Visible(ViewModel.HasLogo), Mode=OneWay}" />
                         <TextBlock Text="{x:Bind ViewModel.Title, Mode=OneWay}" Style="{StaticResource VeyraHeroTitleStyle}"
                                    Visibility="{x:Bind app:Ui.Hidden(ViewModel.HasLogo), Mode=OneWay}" />
@@ -140,7 +141,7 @@
                                     </Grid.ColumnDefinitions>
                                     <Grid Height="144" CornerRadius="{StaticResource VeyraStillRadius}" Background="{StaticResource VeyraPosterPlaceholderBrush}">
                                         <FontIcon Glyph="&#xE714;" FontSize="28" Opacity="0.25" />
-                                        <Image Source="{x:Bind app:Ui.ImageSized(Still, 512)}" Stretch="UniformToFill" />
+                                        <Image platform:RemoteImage.Uri="{x:Bind Still}" platform:RemoteImage.Width="512" Stretch="UniformToFill" />
                                         <Border Width="22" Height="22" CornerRadius="11" Background="#FFEDEDED" Margin="8"
                                                 HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="{x:Bind app:Ui.Visible(IsWatched)}">
                                             <FontIcon Glyph="&#xE73E;" FontSize="11" Foreground="Black" />

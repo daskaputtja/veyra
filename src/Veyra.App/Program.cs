@@ -15,6 +15,12 @@ public static partial class Program
     public static int Main(string[] args)
     {
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Fatal(e.ExceptionObject as Exception);
+        TaskScheduler.UnobservedTaskException += (_, e) =>
+        {
+            Diagnostics.Log("Unobserved task: " + e.Exception);
+            e.SetObserved();
+        };
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => Diagnostics.Log("Exit");
         try
         {
             WinRT.ComWrappersSupport.InitializeComWrappers();

@@ -80,6 +80,66 @@
                 <ToggleSwitch Grid.Column="1" IsOn="{x:Bind ViewModel.StartFullScreen, Mode=TwoWay}" OnContent="" OffContent="" MinWidth="0" />
             </Grid>
 
+            <TextBlock Text="SUBTITLES" Style="{StaticResource VeyraCaptionCapsStyle}" Margin="0,22,0,6" />
+            <Border CornerRadius="10" Height="150" BorderBrush="{StaticResource VeyraHairlineBrush}" BorderThickness="1">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Offset="0" Color="#FF3A4A5C" />
+                        <GradientStop Offset="0.55" Color="#FF6B5A4A" />
+                        <GradientStop Offset="1" Color="#FF1B1E24" />
+                    </LinearGradientBrush>
+                </Border.Background>
+                <Border x:Name="PreviewBox" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,18" Padding="10,3" CornerRadius="4">
+                    <TextBlock x:Name="PreviewText" Text="This is how your subtitles will look." TextAlignment="Center" />
+                </Border>
+            </Border>
+            <Grid Style="{StaticResource SettingCard}">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <TextBlock Text="Text size" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <ComboBox Grid.Column="1" MinWidth="200" DisplayMemberPath="Label" ItemsSource="{x:Bind ViewModel.SubtitleSizes}"
+                          SelectedItem="{x:Bind ViewModel.SubtitleSize, Mode=TwoWay}" />
+            </Grid>
+            <Grid Style="{StaticResource SettingCard}">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <TextBlock Text="Text colour" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <ComboBox Grid.Column="1" MinWidth="200" DisplayMemberPath="Label" ItemsSource="{x:Bind ViewModel.SubtitleColors}"
+                          SelectedItem="{x:Bind ViewModel.SubtitleColor, Mode=TwoWay}" />
+            </Grid>
+            <Grid Style="{StaticResource SettingCard}">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="Background" FontWeight="SemiBold" />
+                    <TextBlock Text="An outline or a dark box keeps text readable on bright scenes." Style="{StaticResource VeyraMetaStyle}" />
+                </StackPanel>
+                <ComboBox Grid.Column="1" MinWidth="200" DisplayMemberPath="Label" ItemsSource="{x:Bind ViewModel.SubtitleBackgrounds}"
+                          SelectedItem="{x:Bind ViewModel.SubtitleBackground, Mode=TwoWay}" />
+            </Grid>
+            <Grid Style="{StaticResource SettingCard}">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <TextBlock Text="Font" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <ComboBox Grid.Column="1" MinWidth="200" ItemsSource="{x:Bind ViewModel.SubtitleFonts}"
+                          SelectedItem="{x:Bind ViewModel.SubtitleFont, Mode=TwoWay}" />
+                <CheckBox Grid.Column="2" Content="Bold" Margin="16,0,0,0" IsChecked="{x:Bind ViewModel.SubtitleBold, Mode=TwoWay}" />
+            </Grid>
+            <Grid Style="{StaticResource SettingCard}">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="Position" FontWeight="SemiBold" />
+                    <TextBlock Text="Raise subtitles above the bottom edge, e.g. clear of a TV's overscan." Style="{StaticResource VeyraMetaStyle}" />
+                </StackPanel>
+                <Slider Grid.Column="1" Width="200" Minimum="0" Maximum="30" StepFrequency="1" Value="{x:Bind ViewModel.SubtitleRaise, Mode=TwoWay}" />
+            </Grid>
+            <Grid Style="{StaticResource SettingCard}">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="Apply to styled subtitles" FontWeight="SemiBold" />
+                    <TextBlock Text="Also restyle subtitles that bring their own look (ASS/SSA, common for anime). Off keeps the author's styling." Style="{StaticResource VeyraMetaStyle}" TextWrapping="Wrap" />
+                </StackPanel>
+                <ToggleSwitch Grid.Column="1" IsOn="{x:Bind ViewModel.SubtitleOverrideStyled, Mode=TwoWay}" OnContent="" OffContent="" MinWidth="0" />
+            </Grid>
+            <TextBlock Style="{StaticResource VeyraMetaStyle}" Margin="2,4,0,0" TextWrapping="Wrap"
+                       Text="While watching: Z / X moves subtitles earlier / later by 0.1 s, Shift+Z resets. Ctrl+Z / Ctrl+X does the same for audio." />
+
             <TextBlock Text="ACCOUNT" Style="{StaticResource VeyraCaptionCapsStyle}" Margin="0,22,0,6" />
             <Grid Style="{StaticResource SettingCard}">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>

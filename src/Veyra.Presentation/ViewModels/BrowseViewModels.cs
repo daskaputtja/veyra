@@ -684,6 +684,86 @@ public sealed partial class SettingsViewModel : ViewModelBase
         SeekStepSeconds = p.SeekStepSeconds;
         MaxBitrate = BitrateOptions.FirstOrDefault(o => o.Kbps == p.MaxBitrateKbps) ?? BitrateOptions[0];
         StartFullScreen = p.StartPlayerFullScreen;
+        SubtitleStyle st = p.Subtitles;
+        SubtitleSize = SubtitleSizes.FirstOrDefault(o => o.Value == st.SizePercent) ?? SubtitleSizes[2];
+        SubtitleColor = SubtitleColors.FirstOrDefault(o => o.Value == st.Color) ?? SubtitleColors[0];
+        SubtitleBackground = SubtitleBackgrounds.FirstOrDefault(o => o.Value == st.Background) ?? SubtitleBackgrounds[0];
+        SubtitleFont = SubtitleStyle.Fonts.Contains(st.Font) ? st.Font : SubtitleStyle.Fonts[0];
+        SubtitleBold = st.Bold;
+        SubtitleRaise = st.Raise;
+        SubtitleOverrideStyled = st.OverrideStyled;
+        _ready = true;
+    }
+
+    private readonly bool _ready;
+
+    public IReadOnlyList<Choice<int>> SubtitleSizes { get; } = SubtitleStyle.Sizes.Select(s => new Choice<int>(s.Percent, s.Label)).ToList();
+
+    public IReadOnlyList<Choice<string>> SubtitleColors { get; } = SubtitleStyle.Colors.Select(c => new Choice<string>(c.Color, c.Label)).ToList();
+
+    public IReadOnlyList<Choice<string>> SubtitleBackgrounds { get; } = SubtitleStyle.Backgrounds.Select(b => new Choice<string>(b.Value, b.Label)).ToList();
+
+    public IReadOnlyList<string> SubtitleFonts { get; } = SubtitleStyle.Fonts;
+
+    [ObservableProperty]
+    public partial Choice<int> SubtitleSize { get; set; }
+
+    [ObservableProperty]
+    public partial Choice<string> SubtitleColor { get; set; }
+
+    [ObservableProperty]
+    public partial Choice<string> SubtitleBackground { get; set; }
+
+    [ObservableProperty]
+    public partial string SubtitleFont { get; set; }
+
+    [ObservableProperty]
+    public partial bool SubtitleBold { get; set; }
+
+    [ObservableProperty]
+    public partial double SubtitleRaise { get; set; }
+
+    [ObservableProperty]
+    public partial bool SubtitleOverrideStyled { get; set; }
+
+    /// <summary>A sample line drawn with the chosen style.</summary>
+    public SubtitleStyle PreviewStyle => _session.Preferences.Subtitles;
+
+    partial void OnSubtitleSizeChanged(Choice<int> value) => SaveSubtitles();
+
+    partial void OnSubtitleColorChanged(Choice<string> value) => SaveSubtitles();
+
+    partial void OnSubtitleBackgroundChanged(Choice<string> value) => SaveSubtitles();
+
+    partial void OnSubtitleFontChanged(string value) => SaveSubtitles();
+
+    partial void OnSubtitleBoldChanged(bool value) => SaveSubtitles();
+
+    partial void OnSubtitleRaiseChanged(double value) => SaveSubtitles();
+
+    partial void OnSubtitleOverrideStyledChanged(bool value) => SaveSubtitles();
+
+    private void SaveSubtitles()
+    {
+        if (!_ready || SubtitleSize is null || SubtitleColor is null || SubtitleBackground is null || SubtitleFont is null)
+        {
+            return;
+        }
+
+        _session.SavePreferences(_session.Preferences with
+        {
+            Subtitles = new SubtitleStyle
+            {
+                SizePercent = SubtitleSize.Value,
+                Color = SubtitleColor.Value,
+                Background = SubtitleBackground.Value,
+                Font = SubtitleFont,
+                Bold = SubtitleBold,
+                Raise = (int)Math.Round(SubtitleRaise),
+                OverrideStyled = SubtitleOverrideStyled,
+            },
+        });
+        OnPropertyChanged(nameof(PreviewStyle));
     }
 
     public IReadOnlyList<BitrateOption> BitrateOptions { get; } =
@@ -781,3 +861,6 @@ public sealed partial class SettingsViewModel : ViewModelBase
 }
 
 public sealed record BitrateOption(int? Kbps, string Label);
+
+/// <summary>A labelled value for pickers.</summary>
+public sealed record Choice<T>(T Value, string Label);

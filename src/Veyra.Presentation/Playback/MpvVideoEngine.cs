@@ -14,6 +14,8 @@ public sealed class MpvVideoEngine : IVideoEngine, IDisposable
     private bool _fileLoaded;
     private bool _endRaised;
     private double _position;
+    private double _subtitleBaseDelay;
+    private double _subtitleUserDelay;
     private bool _paused;
 
     public MpvVideoEngine(MpvPlayer player)
@@ -49,6 +51,7 @@ public sealed class MpvVideoEngine : IVideoEngine, IDisposable
 
     public void Load(Uri url, double playerStartSeconds)
     {
+        _subtitleBaseDelay = 0;
         lock (_lock)
         {
             _fileLoaded = false;
@@ -86,9 +89,48 @@ public sealed class MpvVideoEngine : IVideoEngine, IDisposable
         }
     });
 
+    /// <summary>The viewer's subtitle sync adjustment in seconds (positive = later).</summary>
+    public double SubtitleOffset
+    {
+        get => _subtitleUserDelay;
+        set
+        {
+            _subtitleUserDelay = Math.Clamp(value, -30, 30);
+            Player.SetProperty("sub-delay", _subtitleBaseDelay + _subtitleUserDelay);
+        }
+    }
+
+    /// <summary>The viewer's audio sync adjustment in seconds (positive = later).</summary>
+    public double AudioOffset
+    {
+        get => Player.GetDouble("audio-delay") ?? 0;
+        set => Player.SetProperty("audio-delay", Math.Clamp(value, -10, 10));
+    }
+
+    /// <summary>Applies mpv properties one by one; a property this mpv build lacks is skipped and reported.</summary>
+    public IReadOnlyList<string> Apply(IEnumerable<KeyValuePair<string, string>> properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        var skipped = new List<string>();
+        foreach (KeyValuePair<string, string> p in properties)
+        {
+            try
+            {
+                Player.SetProperty(p.Key, p.Value);
+            }
+            catch (MpvException)
+            {
+                skipped.Add(p.Key);
+            }
+        }
+
+        return skipped;
+    }
+
     public void AddSubtitleFile(string path, string? title, string? language, double delaySeconds) => WhenLoaded(() =>
     {
-        Player.SetProperty("sub-delay", delaySeconds);
+        _subtitleBaseDelay = delaySeconds;
+        Player.SetProperty("sub-delay", _subtitleBaseDelay + _subtitleUserDelay);
         Player.Command("sub-add", path, "select", title ?? "Subtitles", language ?? string.Empty);
     });
 

@@ -106,6 +106,84 @@ public sealed partial class PlayerViewModel : ViewModelBase, IAsyncDisposable
     [ObservableProperty]
     public partial string DeliveryLabel { get; set; } = string.Empty;
 
+    /// <summary>Short-lived on-screen message ("Subtitle delay +0.2 s").</summary>
+    [ObservableProperty]
+    public partial string? Toast { get; set; }
+
+    public SubtitleStyle SubtitleStyle => _session.Preferences.Subtitles;
+
+    public double SubtitleOffset => _engine?.SubtitleOffset ?? 0;
+
+    public double AudioOffset => _engine?.AudioOffset ?? 0;
+
+    /// <summary>Changes and saves the subtitle style, applying it to the picture immediately.</summary>
+    public void SetSubtitleStyle(SubtitleStyle style)
+    {
+        ArgumentNullException.ThrowIfNull(style);
+        _session.SavePreferences(_session.Preferences with { Subtitles = style });
+        ApplySubtitleStyle(style);
+        OnPropertyChanged(nameof(SubtitleStyle));
+    }
+
+    public void AdjustSubtitleOffset(double deltaSeconds)
+    {
+        if (_engine is null)
+        {
+            return;
+        }
+
+        _engine.SubtitleOffset = deltaSeconds == 0 ? 0 : _engine.SubtitleOffset + deltaSeconds;
+        ShowToast($"Subtitle delay {_engine.SubtitleOffset:+0.0;-0.0;0.0} s");
+        OnPropertyChanged(nameof(SubtitleOffset));
+    }
+
+    public void AdjustAudioOffset(double deltaSeconds)
+    {
+        if (_engine is null)
+        {
+            return;
+        }
+
+        _engine.AudioOffset = deltaSeconds == 0 ? 0 : _engine.AudioOffset + deltaSeconds;
+        ShowToast($"Audio delay {_engine.AudioOffset:+0.0;-0.0;0.0} s");
+        OnPropertyChanged(nameof(AudioOffset));
+    }
+
+    private void ApplySubtitleStyle(SubtitleStyle style)
+    {
+        if (_engine is null)
+        {
+            return;
+        }
+
+        IReadOnlyList<string> skipped = _engine.Apply(style.ToMpvProperties());
+        if (skipped.Count > 0)
+        {
+            StyleSkipped?.Invoke(this, string.Join(", ", skipped));
+        }
+    }
+
+    /// <summary>Raised when this mpv build lacks some subtitle style properties (for the log).</summary>
+    public event EventHandler<string>? StyleSkipped;
+
+    private CancellationTokenSource? _toastTimer;
+
+    private async void ShowToast(string text)
+    {
+        _toastTimer?.Cancel();
+        var cts = new CancellationTokenSource();
+        _toastTimer = cts;
+        Toast = text;
+        try
+        {
+            await Task.Delay(1800, cts.Token).ConfigureAwait(true);
+            Toast = null;
+        }
+        catch (TaskCanceledException)
+        {
+        }
+    }
+
     [ObservableProperty]
     public partial string StreamInfo { get; set; } = string.Empty;
 
@@ -157,11 +235,31 @@ public sealed partial class PlayerViewModel : ViewModelBase, IAsyncDisposable
 
     partial void OnVolumeChanged(double value)
     {
-        _engine?.Player.SetProperty("volume", Math.Clamp(value, 0, 130));
+        TryEngine(e => e.Player.SetProperty("volume", Math.Clamp(value, 0, 130)));
         _session.SavePreferences(_session.Preferences with { PlayerVolume = Math.Clamp(value, 0, 130) });
     }
 
-    partial void OnIsMutedChanged(bool value) => _engine?.Player.SetProperty("mute", value);
+    partial void OnIsMutedChanged(bool value) => TryEngine(e => e.Player.SetProperty("mute", value));
+
+    /// <summary>Runs an mpv call unless the player is already shutting down.</summary>
+    private void TryEngine(Action<MpvVideoEngine> action)
+    {
+        if (_engine is not { } engine)
+        {
+            return;
+        }
+
+        try
+        {
+            action(engine);
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+        catch (MpvException)
+        {
+        }
+    }
 
     /// <summary>Creates mpv options for this PC's preferences; the view adds the window handle.</summary>
     public MpvPlayerOptions CreatePlayerOptions(long? windowHandle)
@@ -173,19 +271,13 @@ public sealed partial class PlayerViewModel : ViewModelBase, IAsyncDisposable
             VideoOutput = "gpu-next",
             AudioOutput = "wasapi",
             HardwareDecoding = prefs.HardwareDecoding ? "auto-safe" : "no",
-            LogLevel = "warn",
+            LogLevel = "info",
         };
         options.Extra["gpu-api"] = "d3d11";
         options.Extra["target-colorspace-hint"] = "yes";
         options.Extra["tone-mapping"] = "auto";
         options.Extra["volume"] = prefs.PlayerVolume.ToString("0", CultureInfo.InvariantCulture);
         options.Extra["volume-max"] = "130";
-        options.Extra["sub-font"] = "Segoe UI Variable Display Semibold";
-        options.Extra["sub-font-size"] = "44";
-        options.Extra["sub-border-size"] = "2.5";
-        options.Extra["sub-shadow-offset"] = "1";
-        options.Extra["sub-color"] = "#FFEDEDED";
-        options.Extra["sub-ass-override"] = "scale";
         options.Extra["screenshot-directory"] = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
         if (prefs.AudioPassthrough)
         {
@@ -211,6 +303,7 @@ public sealed partial class PlayerViewModel : ViewModelBase, IAsyncDisposable
         _engine.PausedChanged += (_, p) => _ui.Post(() => IsPaused = p);
         _engine.Started += (_, _) => _ui.Post(() => IsBuffering = false);
 
+        ApplySubtitleStyle(_session.Preferences.Subtitles);
         _controller = new PlaybackController(_session.Playback, _engine, _device.Current, _device.CacheDirectory);
         _controller.PlanChanged += (_, plan) => _ui.Post(() => OnPlanChanged(plan));
         _controller.FatalError += (_, message) => _ui.Post(() => ErrorMessage = message);
@@ -461,7 +554,7 @@ public sealed partial class PlayerViewModel : ViewModelBase, IAsyncDisposable
     {
         if (option?.Value is double speed && _engine is not null)
         {
-            _engine.Player.SetProperty("speed", speed);
+            TryEngine(e => e.Player.SetProperty("speed", speed));
             foreach (TrackOption o in SpeedOptions)
             {
                 o.IsSelected = o == option;
@@ -500,7 +593,7 @@ public sealed partial class PlayerViewModel : ViewModelBase, IAsyncDisposable
     public void ChangeVolume(double delta) => Volume = Math.Clamp(Volume + delta, 0, 130);
 
     [RelayCommand]
-    private void Screenshot() => _engine?.Player.CommandAsync("screenshot", "video");
+    private void Screenshot() => TryEngine(e => e.Player.CommandAsync("screenshot", "video"));
 
     [RelayCommand]
     private async Task PlayNextAsync()

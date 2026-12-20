@@ -90,4 +90,6 @@ public sealed record LocalPreferences
     public double PlayerVolume { get; init; } = 100;
 
     public bool StartPlayerFullScreen { get; init; }
+
+    public SubtitleStyle Subtitles { get; init; } = new();
 }

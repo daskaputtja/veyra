@@ -3,6 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:app="using:Veyra.App"
+    xmlns:platform="using:Veyra.App.Platform"
     xmlns:vm="using:Veyra.Presentation.ViewModels"
     xmlns:svc="using:Veyra.Presentation.Services"
     Background="{StaticResource VeyraBackgroundBrush}">
@@ -127,7 +128,7 @@
                             <StackPanel Spacing="12" Width="132">
                                 <Grid Width="120" Height="120">
                                     <PersonPicture Width="120" Height="120" DisplayName="{x:Bind Name}" Initials="{x:Bind Initial}"
-                                                   ProfilePicture="{x:Bind app:Ui.Image(Avatar)}" />
+                                                   platform:RemoteImage.Uri="{x:Bind Avatar}" platform:RemoteImage.Width="120" />
                                     <Border Width="34" Height="34" CornerRadius="17" Background="#E6000000"
                                             HorizontalAlignment="Right" VerticalAlignment="Bottom"
                                             Visibility="{x:Bind app:Ui.Visible(IsLocked)}">
