@@ -13,49 +13,86 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Grid Padding="48,28,48,8" ColumnSpacing="12">
+        <!-- Header: title, tabs, and grid controls for the Library tab -->
+        <Grid Padding="48,28,48,4" ColumnSpacing="12">
             <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel>
+            <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
                 <TextBlock Text="{x:Bind ViewModel.Title, Mode=OneWay}" Style="{StaticResource VeyraPageTitleStyle}" />
-                <TextBlock Text="{x:Bind ViewModel.CountLabel, Mode=OneWay}" Style="{StaticResource VeyraMetaStyle}" />
             </StackPanel>
-            <ComboBox Grid.Column="1" VerticalAlignment="Center" MinWidth="170" PlaceholderText="Genre"
+            <SelectorBar x:Name="Tabs" Grid.Column="1" VerticalAlignment="Center" SelectionChanged="OnTabChanged">
+                <SelectorBarItem Text="Recommended" Tag="recommended" IsSelected="True" />
+                <SelectorBarItem Text="Library" Tag="library" />
+                <SelectorBarItem Text="Collections" Tag="collections" />
+            </SelectorBar>
+            <ComboBox Grid.Column="2" VerticalAlignment="Center" MinWidth="170" PlaceholderText="Genre"
                       ItemsSource="{x:Bind ViewModel.Genres}" SelectedItem="{x:Bind ViewModel.Genre, Mode=TwoWay}"
-                      Visibility="{x:Bind app:Ui.Visible(HasGenres)}" />
-            <ComboBox Grid.Column="2" VerticalAlignment="Center" MinWidth="170" DisplayMemberPath="Label"
-                      ItemsSource="{x:Bind ViewModel.SortOptions}" SelectedItem="{x:Bind ViewModel.Sort, Mode=TwoWay}" />
-            <Button Grid.Column="3" VerticalAlignment="Center" Width="40" Height="32" Padding="0"
-                    Command="{x:Bind ViewModel.ToggleSortDirectionCommand}" ToolTipService.ToolTip="Reverse order">
+                      Visibility="{x:Bind app:Ui.Visible(ViewModel.IsLibraryTab), Mode=OneWay}" />
+            <ComboBox Grid.Column="3" VerticalAlignment="Center" MinWidth="170" DisplayMemberPath="Label"
+                      ItemsSource="{x:Bind ViewModel.SortOptions}" SelectedItem="{x:Bind ViewModel.Sort, Mode=TwoWay}"
+                      Visibility="{x:Bind app:Ui.Visible(ViewModel.IsLibraryTab), Mode=OneWay}" />
+            <Button Grid.Column="4" VerticalAlignment="Center" Width="40" Height="32" Padding="0"
+                    Command="{x:Bind ViewModel.ToggleSortDirectionCommand}" ToolTipService.ToolTip="Reverse order"
+                    Visibility="{x:Bind app:Ui.Visible(ViewModel.IsLibraryTab), Mode=OneWay}">
                 <FontIcon FontSize="14" Glyph="{x:Bind app:Ui.Glyph(ViewModel.SortDescending, '&#xE74B;', '&#xE74A;'), Mode=OneWay}" />
             </Button>
         </Grid>
 
-        <!-- A–Z jump bar -->
-        <ItemsControl Grid.Row="1" ItemsSource="{x:Bind ViewModel.Letters}" Margin="44,4,48,12">
-            <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <StackPanel Orientation="Horizontal" Spacing="2" />
-                </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="x:String">
-                    <Button Content="{x:Bind}" Tag="{x:Bind}" Click="OnLetter" MinWidth="26" Height="26" Padding="6,0" FontSize="12"
-                            Background="Transparent" BorderThickness="0" CornerRadius="13" />
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
+        <!-- Library tab: count and A–Z jump bar -->
+        <StackPanel Grid.Row="1" Margin="44,4,48,12" Spacing="4" Visibility="{x:Bind app:Ui.Visible(ViewModel.IsLibraryTab), Mode=OneWay}">
+            <TextBlock Text="{x:Bind ViewModel.CountLabel, Mode=OneWay}" Style="{StaticResource VeyraMetaStyle}" Margin="4,0,0,0" />
+            <ItemsControl ItemsSource="{x:Bind ViewModel.Letters}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" Spacing="2" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                        <Button Content="{x:Bind}" Tag="{x:Bind}" Click="OnLetter" MinWidth="26" Height="26" Padding="6,0" FontSize="12"
+                                Background="Transparent" BorderThickness="0" CornerRadius="13" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
 
+        <!-- Recommended tab: the library's rows -->
+        <ScrollViewer Grid.Row="2" Visibility="{x:Bind app:Ui.Visible(ViewModel.IsRecommendedTab), Mode=OneWay}">
+            <ItemsControl ItemsSource="{x:Bind ViewModel.RecommendedRows}" ItemTemplate="{StaticResource MediaRowTemplate}" Margin="0,0,0,48" />
+        </ScrollViewer>
+
+        <!-- Library tab: infinite grid -->
         <GridView x:Name="ItemsGrid" Grid.Row="2" ItemsSource="{x:Bind ViewModel.Items}" Padding="48,0,34,48"
                   SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnItemClick"
-                  ItemTemplate="{StaticResource PosterCardTemplate}" ItemContainerStyle="{StaticResource VeyraCardItemStyle}" />
+                  ItemTemplate="{StaticResource PosterCardTemplate}" ItemContainerStyle="{StaticResource VeyraCardItemStyle}"
+                  Visibility="{x:Bind app:Ui.Visible(ViewModel.IsLibraryTab), Mode=OneWay}" />
+
+        <!-- Collections tab -->
+        <ScrollViewer Grid.Row="2" Visibility="{x:Bind app:Ui.Visible(ViewModel.IsCollectionsTab), Mode=OneWay}">
+            <StackPanel Padding="48,8,34,48">
+                <TextBlock Text="This library has no collections yet." Style="{StaticResource VeyraBodyStyle}"
+                           Visibility="{x:Bind app:Ui.Visible(ViewModel.HasNoCollections), Mode=OneWay}" />
+                <ItemsControl ItemsSource="{x:Bind ViewModel.CollectionGroups}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CollectionGroup">
+                            <StackPanel Spacing="12" Margin="0,8,0,16">
+                                <TextBlock Text="{x:Bind Name}" Style="{StaticResource VeyraSectionTitleStyle}" />
+                                <GridView ItemsSource="{x:Bind Cards}" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnCollectionClick"
+                                          ItemTemplate="{StaticResource CollectionCardTemplate}" ItemContainerStyle="{StaticResource VeyraCardItemStyle}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
 
         <InfoBar Grid.Row="2" Severity="Error" VerticalAlignment="Top" Margin="48,0" IsClosable="False"
                  IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}" Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}" />
-        <ProgressRing Grid.Row="2" IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" Width="32" Height="32" VerticalAlignment="Bottom" Margin="0,0,0,24" />
+        <ProgressRing Grid.Row="2" IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" Width="32" Height="32" VerticalAlignment="Center" />
     </Grid>
 </Page>

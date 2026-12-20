@@ -144,6 +144,12 @@ public sealed class MediaRow(string id, string title, IReadOnlyList<MediaCard> c
 
     public string? LibraryId { get; } = libraryId;
 
+    public static MediaRow From(RecommendationRow row, AppSession session)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return new MediaRow(row.Key ?? row.Title, row.Title, row.Items.Select(i => new MediaCard(i, session)).ToList(), false, false, null);
+    }
+
     public static MediaRow From(Section section, AppSession session)
     {
         ArgumentNullException.ThrowIfNull(section);
@@ -151,6 +157,32 @@ public sealed class MediaRow(string id, string title, IReadOnlyList<MediaCard> c
         return new MediaRow(section.Id, section.Title,
             section.Items.Select(i => new MediaCard(i, session, landscape)).ToList(), landscape, section.HasMore, section.LibraryId);
     }
+}
+
+/// <summary>A collection tile (poster, title, count).</summary>
+public sealed class CollectionCard(LibraryCollectionCard card, string? libraryId, AppSession session)
+{
+    public string Id { get; } = card.Id;
+
+    public string Title { get; } = card.Title;
+
+    public string? LibraryId { get; } = libraryId;
+
+    public Uri? Image { get; } = session.Image(card.PosterUrl);
+
+    public bool HasImage => Image is not null;
+
+    public string CountLabel { get; } = card.ItemCount == 1 ? "1 title" : $"{card.ItemCount} titles";
+
+    public string Initials { get; } = string.IsNullOrEmpty(card.Title) ? "?" : card.Title[..1].ToUpperInvariant();
+}
+
+/// <summary>A titled group of collection tiles.</summary>
+public sealed class CollectionGroup(string? name, IReadOnlyList<CollectionCard> cards)
+{
+    public string Name { get; } = name ?? "Collections";
+
+    public IReadOnlyList<CollectionCard> Cards { get; } = cards;
 }
 
 public static class Format

@@ -24,6 +24,11 @@
             <NavigationViewItemHeader Content="LIBRARIES" x:Name="LibrariesHeader" />
             <NavigationViewItemSeparator x:Name="LibrariesEnd" />
             <NavigationViewItemHeader Content="DISCOVER" />
+            <NavigationViewItem Content="For You" Tag="foryou">
+                <NavigationViewItem.Icon>
+                    <FontIcon Glyph="&#xE734;" />
+                </NavigationViewItem.Icon>
+            </NavigationViewItem>
             <NavigationViewItem Content="Search" Tag="search">
                 <NavigationViewItem.Icon>
                     <FontIcon Glyph="&#xE721;" />

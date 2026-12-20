@@ -25,15 +25,12 @@ public sealed partial class LibraryPage : Page, IRefreshable
 
     public LibraryViewModel ViewModel { get; }
 
-    public bool HasGenres => ViewModel.Genres.Count > 1;
-
     protected override async void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
         if (e.Parameter is string libraryId)
         {
             await ViewModel.LoadAsync(libraryId);
-            Bindings.Update();
         }
     }
 
@@ -49,6 +46,16 @@ public sealed partial class LibraryPage : Page, IRefreshable
     }
 
     private void OnItemClick(object sender, ItemClickEventArgs e) => ViewModel.OpenCommand.Execute(e.ClickedItem as MediaCard);
+
+    private void OnCollectionClick(object sender, ItemClickEventArgs e) => ViewModel.OpenCollectionCommand.Execute(e.ClickedItem as CollectionCard);
+
+    private void OnTabChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
+    {
+        if (sender.SelectedItem?.Tag is string tab)
+        {
+            ViewModel.Tab = tab;
+        }
+    }
 
     private void OnLetter(object sender, RoutedEventArgs e) => ViewModel.SelectLetterCommand.Execute((sender as FrameworkElement)?.Tag as string);
 

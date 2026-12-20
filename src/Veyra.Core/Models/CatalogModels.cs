@@ -455,3 +455,73 @@ public sealed record Person(
     string? PhotoUrl);
 
 public sealed record PersonCollection(IReadOnlyList<Person> Items);
+
+/// <summary>A personalised row of "For You" (<c>GET /api/v2/recommendations/discover</c>).</summary>
+public sealed record RecommendationRow
+{
+    public required string Type { get; init; }
+
+    public required string Title { get; init; }
+
+    public string? Key { get; init; }
+
+    public string? Kind { get; init; }
+
+    public IReadOnlyList<CatalogItem> Items { get; init => field = value ?? []; } = [];
+}
+
+public sealed record RecommendationRowCollection
+{
+    public IReadOnlyList<RecommendationRow> Items { get; init => field = value ?? []; } = [];
+}
+
+/// <summary>A collection tile on a library's Collections tab.</summary>
+public sealed record LibraryCollectionCard(
+    string Id,
+    string Title,
+    string? PosterUrl,
+    bool PosterIsCollage,
+    int ItemCount,
+    bool? Featured,
+    string? CreatorProfileId);
+
+public sealed record LibraryCollectionGroup
+{
+    public required string Id { get; init; }
+
+    public required string Name { get; init; }
+
+    public int SortOrder { get; init; }
+
+    public IReadOnlyList<LibraryCollectionCard> Collections { get; init => field = value ?? []; } = [];
+}
+
+public sealed record LibraryCollectionUngrouped
+{
+    public int SortOrder { get; init; }
+
+    public IReadOnlyList<LibraryCollectionCard> Collections { get; init => field = value ?? []; } = [];
+}
+
+/// <summary><c>GET /api/v2/library/{id}/collections</c>.</summary>
+public sealed record LibraryCollectionTab
+{
+    public required string LibraryId { get; init; }
+
+    public IReadOnlyList<LibraryCollectionGroup> Groups { get; init => field = value ?? []; } = [];
+
+    public LibraryCollectionUngrouped? Ungrouped { get; init; }
+
+    /// <summary>Groups in display order, with the ungrouped collections at their sort position.</summary>
+    public IReadOnlyList<(string? Name, IReadOnlyList<LibraryCollectionCard> Cards)> Ordered()
+    {
+        var list = Groups.Select(g => (g.SortOrder, (string?)g.Name, g.Collections)).ToList();
+        if (Ungrouped is { Collections.Count: > 0 } u)
+        {
+            list.Add((u.SortOrder, null, u.Collections));
+        }
+
+        return list.Where(g => g.Collections.Count > 0).OrderBy(g => g.SortOrder)
+            .Select(g => (g.Item2, g.Collections)).ToList();
+    }
+}

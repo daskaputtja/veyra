@@ -51,6 +51,12 @@ public sealed class ContractTests
         { nameof(SubtitleInventoryItemV3), "SubtitleInventoryItemV3" },
         { nameof(WatchTrickplay), "WatchTrickplay" },
         { nameof(PlaybackCapabilities), "PlaybackCapabilities" },
+        { nameof(RecommendationRow), "RecommendationRow" },
+        { nameof(RecommendationRowCollection), "RecommendationRowCollection" },
+        { nameof(LibraryCollectionCard), "LibraryCollectionCard" },
+        { nameof(LibraryCollectionGroup), "LibraryCollectionGroup" },
+        { nameof(LibraryCollectionUngrouped), "LibraryCollectionUngrouped" },
+        { nameof(LibraryCollectionTab), "LibraryCollectionTab" },
     };
 
     [Theory]

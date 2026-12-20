@@ -77,6 +77,13 @@ public sealed class LiveServerTests(ITestOutputHelper output)
         CatalogBrowsePage search = await catalog.SearchAsync("Second Feature"); // The Postgres provider here matches whole titles, not single words.
         Assert.Contains(search.Items, i => i.ContentId == second.ContentId);
 
+        IReadOnlyList<RecommendationRow> forYou = await catalog.GetForYouAsync();
+        output.WriteLine($"For You: {string.Join(", ", forYou.Select(r => $"{r.Title}({r.Items.Count})"))}");
+        LibraryCollectionTab collections = await catalog.GetLibraryCollectionsAsync(movies.Id);
+        output.WriteLine($"Collections groups: {collections.Ordered().Count}");
+        HomeScreen libraryHome = await catalog.GetLibraryHomeAsync(movies.Id);
+        output.WriteLine($"Library rows: {string.Join(", ", libraryHome.Rows.Select(r => r.Title))}");
+
         await auth.LogoutAsync();
         Assert.False(client.IsSignedIn);
     }

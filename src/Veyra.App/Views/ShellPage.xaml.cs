@@ -39,6 +39,8 @@ public sealed partial class ShellPage : Page
             PersonRoute p => (typeof(PersonPage), p.PersonId),
             SearchRoute s => (typeof(SearchPage), s.Query),
             SettingsRoute => (typeof(SettingsPage), null),
+            ForYouRoute => (typeof(ForYouPage), null),
+            CollectionRoute c => (typeof(CollectionPage), c),
             _ => (typeof(HomePage), null),
         };
 
@@ -113,6 +115,9 @@ public sealed partial class ShellPage : Page
             case "search":
                 Navigate(new SearchRoute());
                 break;
+            case "foryou":
+                Navigate(new ForYouRoute());
+                break;
             case "profile":
                 FlyoutBase.ShowAttachedFlyout(item);
                 break;
@@ -133,6 +138,7 @@ public sealed partial class ShellPage : Page
     {
         string? tag = e.SourcePageType == typeof(HomePage) ? "home"
             : e.SourcePageType == typeof(SearchPage) ? "search"
+            : e.SourcePageType == typeof(ForYouPage) ? "foryou"
             : e.SourcePageType == typeof(LibraryPage) ? "library:" + e.Parameter
             : null;
         if (e.SourcePageType == typeof(SettingsPage))

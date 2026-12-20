@@ -67,4 +67,45 @@
             <TextBlock Text="{x:Bind Role}" Style="{StaticResource VeyraMetaStyle}" HorizontalAlignment="Center" Margin="0,-4,0,0" />
         </StackPanel>
     </DataTemplate>
+
+    <!-- Collection tile (2:3 poster or collage). -->
+    <DataTemplate x:Key="CollectionCardTemplate" x:DataType="vm:CollectionCard">
+        <StackPanel Width="160" Spacing="6" AutomationProperties.Name="{x:Bind Title}">
+            <Grid Height="240" CornerRadius="{StaticResource VeyraPosterRadius}" Background="{StaticResource VeyraPosterPlaceholderBrush}">
+                <TextBlock Text="{x:Bind Initials}" FontSize="40" FontWeight="Bold" Opacity="0.25" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Image Source="{x:Bind app:Ui.ImageSized(Image, 320)}" Stretch="UniformToFill" />
+            </Grid>
+            <TextBlock Text="{x:Bind Title}" Style="{StaticResource VeyraCardTitleStyle}" />
+            <TextBlock Text="{x:Bind CountLabel}" Style="{StaticResource VeyraMetaStyle}" Margin="0,-4,0,0" />
+        </StackPanel>
+    </DataTemplate>
+
+    <!-- A titled horizontal row of cards. Clicks navigate through the app's navigator (code-behind). -->
+    <DataTemplate x:Key="MediaRowTemplate" x:DataType="vm:MediaRow">
+        <StackPanel Margin="0,22,0,0" Spacing="12">
+            <TextBlock Text="{x:Bind Title}" Style="{StaticResource VeyraSectionTitleStyle}" Margin="48,0,0,0" />
+            <ListView ItemsSource="{x:Bind Cards}" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnRowCardClick" Tag="{x:Bind LibraryId}"
+                      ItemTemplate="{StaticResource PosterCardTemplate}" ItemContainerStyle="{StaticResource VeyraRowItemStyle}"
+                      ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Hidden"
+                      ScrollViewer.VerticalScrollMode="Disabled" Padding="48,0,48,0"
+                      Visibility="{x:Bind app:Ui.Hidden(IsLandscape)}">
+                <ListView.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <ItemsStackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ListView.ItemsPanel>
+            </ListView>
+            <ListView ItemsSource="{x:Bind Cards}" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnRowLandscapeClick"
+                      ItemTemplate="{StaticResource LandscapeCardTemplate}" ItemContainerStyle="{StaticResource VeyraRowItemStyle}"
+                      ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Hidden"
+                      ScrollViewer.VerticalScrollMode="Disabled" Padding="48,0,48,0"
+                      Visibility="{x:Bind app:Ui.Visible(IsLandscape)}">
+                <ListView.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <ItemsStackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ListView.ItemsPanel>
+            </ListView>
+        </StackPanel>
+    </DataTemplate>
 </ResourceDictionary>

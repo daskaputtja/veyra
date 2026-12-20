@@ -41,6 +41,10 @@ public sealed record SearchRoute(string? Query = null) : Route;
 
 public sealed record SettingsRoute : Route;
 
+public sealed record ForYouRoute : Route;
+
+public sealed record CollectionRoute(string CollectionId, string? LibraryId, string Title) : Route;
+
 public sealed record PlayerRoute(PlayRequest Request) : Route;
 
 public interface INavigator

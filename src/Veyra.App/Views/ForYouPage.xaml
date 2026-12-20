@@ -1,0 +1,21 @@
+<Page
+    x:Class="Veyra.App.Views.ForYouPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:app="using:Veyra.App"
+    Background="{StaticResource VeyraBackgroundBrush}">
+    <Grid>
+        <ScrollViewer>
+            <StackPanel Padding="0,28,0,48">
+                <TextBlock Text="For You" Style="{StaticResource VeyraPageTitleStyle}" Margin="48,0,48,0" />
+                <TextBlock Text="Picked from what this profile watches, rates and favourites." Style="{StaticResource VeyraMetaStyle}" Margin="48,4,48,0" />
+                <InfoBar Severity="Error" Margin="48,16" IsClosable="False" IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"
+                         Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}" />
+                <TextBlock Margin="48,24" Style="{StaticResource VeyraBodyStyle}" Visibility="{x:Bind app:Ui.Visible(ViewModel.IsEmpty), Mode=OneWay}"
+                           Text="Watch and rate a few titles and Silo will start recommending here." />
+                <ItemsControl ItemsSource="{x:Bind ViewModel.Rows}" ItemTemplate="{StaticResource MediaRowTemplate}" />
+            </StackPanel>
+        </ScrollViewer>
+        <ProgressRing IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" Width="32" Height="32" />
+    </Grid>
+</Page>

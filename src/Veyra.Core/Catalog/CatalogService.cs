@@ -217,6 +217,23 @@ public sealed class CatalogService(SiloClient client)
         return result.Items;
     }
 
+    /// <summary>"For You": the server's personalised rows for this profile.</summary>
+    public async Task<IReadOnlyList<RecommendationRow>> GetForYouAsync(CancellationToken cancellationToken = default)
+    {
+        RecommendationRowCollection result = await Client.GetAsync<RecommendationRowCollection>(
+            Widths.Apply(new Query()).Apply("/api/v2/recommendations/discover"), AuthMode.Profile, cancellationToken).ConfigureAwait(false);
+        return result.Items.Where(r => r.Items.Count > 0).ToList();
+    }
+
+    public Task<LibraryCollectionTab> GetLibraryCollectionsAsync(string libraryId, CancellationToken cancellationToken = default) =>
+        Client.GetAsync<LibraryCollectionTab>($"/api/v2/library/{Esc(libraryId)}/collections", AuthMode.Profile, cancellationToken);
+
+    /// <summary>One page of a server collection's titles.</summary>
+    public Task<CatalogBrowsePage> GetCollectionItemsAsync(string collectionId, string? libraryId, string? cursor = null,
+        CancellationToken cancellationToken = default) =>
+        BrowseAsync(new CatalogQuery { Source = "library_collection", CollectionId = collectionId, LibraryId = libraryId, PageSize = 60 },
+            cursor, cancellationToken);
+
     public Task SetPlayedAsync(string contentId, bool played, CancellationToken cancellationToken = default) =>
         Write(played ? HttpMethod.Post : HttpMethod.Delete, $"/api/v2/watched/{Esc(contentId)}", null, cancellationToken);
 

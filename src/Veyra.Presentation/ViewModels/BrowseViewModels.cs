@@ -172,6 +172,97 @@ public sealed partial class LibraryViewModel(AppSession session, INavigator navi
 
     public ObservableCollection<MediaCard> Items { get; } = [];
 
+    /// <summary>The library's server-defined rows (the "Recommended" tab).</summary>
+    public ObservableCollection<MediaRow> RecommendedRows { get; } = [];
+
+    public ObservableCollection<CollectionGroup> CollectionGroups { get; } = [];
+
+    /// <summary><c>recommended</c>, <c>library</c> or <c>collections</c>.</summary>
+    [ObservableProperty]
+    public partial string Tab { get; set; } = "recommended";
+
+    public bool IsRecommendedTab => Tab == "recommended";
+
+    public bool IsLibraryTab => Tab == "library";
+
+    public bool IsCollectionsTab => Tab == "collections";
+
+    [ObservableProperty]
+    public partial bool HasNoCollections { get; set; }
+
+    [ObservableProperty]
+    public partial bool HasNoRecommendations { get; set; }
+
+    private bool _recommendedLoaded;
+    private bool _collectionsLoaded;
+    private bool _gridLoaded;
+
+    partial void OnTabChanged(string value)
+    {
+        OnPropertyChanged(nameof(IsRecommendedTab));
+        OnPropertyChanged(nameof(IsLibraryTab));
+        OnPropertyChanged(nameof(IsCollectionsTab));
+        _ = LoadTabAsync();
+    }
+
+    private async Task LoadTabAsync()
+    {
+        if (Library is null)
+        {
+            return;
+        }
+
+        switch (Tab)
+        {
+            case "recommended" when !_recommendedLoaded:
+                _recommendedLoaded = true;
+                await RunAsync(async () =>
+                {
+                    Veyra.Core.Catalog.HomeScreen screen = await session.Catalog.GetLibraryHomeAsync(Library.Id);
+                    RecommendedRows.Clear();
+                    foreach (Section section in (screen.Hero is { } hero ? screen.Rows.Prepend(hero) : screen.Rows))
+                    {
+                        RecommendedRows.Add(MediaRow.From(section, session));
+                    }
+
+                    HasNoRecommendations = RecommendedRows.Count == 0;
+                });
+                if (HasNoRecommendations)
+                {
+                    Tab = "library";
+                }
+
+                break;
+            case "collections" when !_collectionsLoaded:
+                _collectionsLoaded = true;
+                await RunAsync(async () =>
+                {
+                    LibraryCollectionTab tab = await session.Catalog.GetLibraryCollectionsAsync(Library.Id);
+                    CollectionGroups.Clear();
+                    foreach ((string? name, IReadOnlyList<LibraryCollectionCard> cards) in tab.Ordered())
+                    {
+                        CollectionGroups.Add(new CollectionGroup(name, cards.Select(c => new CollectionCard(c, Library.Id, session)).ToList()));
+                    }
+
+                    HasNoCollections = CollectionGroups.Count == 0;
+                });
+                break;
+            case "library" when !_gridLoaded:
+                _gridLoaded = true;
+                await ReloadAsync();
+                break;
+        }
+    }
+
+    [RelayCommand]
+    private void OpenCollection(CollectionCard? card)
+    {
+        if (card is not null)
+        {
+            navigator.Navigate(new CollectionRoute(card.Id, card.LibraryId, card.Title));
+        }
+    }
+
     public IReadOnlyList<SortOption> SortOptions { get; } =
         CatalogSorts.All.Select(s => new SortOption(s.Field, s.Label, s.DefaultDescending)).ToList();
 
@@ -211,7 +302,10 @@ public sealed partial class LibraryViewModel(AppSession session, INavigator navi
     public async Task LoadAsync(string libraryId)
     {
         Library = session.Libraries.FirstOrDefault(l => l.Id == libraryId);
+        _recommendedLoaded = _collectionsLoaded = _gridLoaded = false;
+        _sortReady = false;
         Sort ??= SortOptions[0];
+        _sortReady = true;
         Genres.Clear();
         try
         {
@@ -227,8 +321,10 @@ public sealed partial class LibraryViewModel(AppSession session, INavigator navi
             // Filters are optional; the grid still works.
         }
 
-        await ReloadAsync();
+        await LoadTabAsync();
     }
+
+    private bool _sortReady;
 
     partial void OnSortChanged(SortOption? value)
     {
@@ -254,7 +350,7 @@ public sealed partial class LibraryViewModel(AppSession session, INavigator navi
 
     public async Task ReloadAsync()
     {
-        if (Library is null)
+        if (Library is null || !_sortReady || Tab != "library")
         {
             return;
         }
@@ -321,6 +417,95 @@ public sealed partial class LibraryViewModel(AppSession session, INavigator navi
         if (card is not null)
         {
             navigator.Navigate(new DetailRoute(card.ContentId, Library?.Id));
+        }
+    }
+}
+
+/// <summary>"For You": the profile's personalised recommendation rows.</summary>
+public sealed partial class ForYouViewModel(AppSession session, INavigator navigator) : ViewModelBase
+{
+    public ObservableCollection<MediaRow> Rows { get; } = [];
+
+    [ObservableProperty]
+    public partial bool IsEmpty { get; set; }
+
+    [RelayCommand]
+    public Task LoadAsync() => RunAsync(async () =>
+    {
+        IReadOnlyList<RecommendationRow> rows = await session.Catalog.GetForYouAsync();
+        Rows.Clear();
+        foreach (RecommendationRow row in rows)
+        {
+            Rows.Add(MediaRow.From(row, session));
+        }
+
+        IsEmpty = Rows.Count == 0;
+    });
+
+    [RelayCommand]
+    private void Open(MediaCard? card)
+    {
+        if (card is not null)
+        {
+            navigator.Navigate(new DetailRoute(card.ContentId));
+        }
+    }
+}
+
+/// <summary>The titles of one server collection, as an infinite grid.</summary>
+public sealed partial class CollectionViewModel(AppSession session, INavigator navigator) : ViewModelBase
+{
+    private string? _cursor;
+    private bool _hasMore;
+    private CollectionRoute? _route;
+
+    public ObservableCollection<MediaCard> Items { get; } = [];
+
+    [ObservableProperty]
+    public partial string Title { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string CountLabel { get; set; } = string.Empty;
+
+    public async Task LoadAsync(CollectionRoute route)
+    {
+        ArgumentNullException.ThrowIfNull(route);
+        _route = route;
+        Title = route.Title;
+        Items.Clear();
+        _cursor = null;
+        _hasMore = true;
+        await LoadMoreAsync();
+    }
+
+    [RelayCommand]
+    public async Task LoadMoreAsync()
+    {
+        if (_route is null || !_hasMore || IsBusy)
+        {
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            CatalogBrowsePage page = await session.Catalog.GetCollectionItemsAsync(_route.CollectionId, _route.LibraryId, _cursor);
+            foreach (CatalogItem item in page.Items)
+            {
+                Items.Add(new MediaCard(item, session));
+            }
+
+            CountLabel = page.Total == 1 ? "1 title" : $"{page.Total:N0} titles";
+            _cursor = page.Page?.NextCursor;
+            _hasMore = page.Page?.HasMore == true && !string.IsNullOrEmpty(_cursor);
+        });
+    }
+
+    [RelayCommand]
+    private void Open(MediaCard? card)
+    {
+        if (card is not null)
+        {
+            navigator.Navigate(new DetailRoute(card.ContentId, _route?.LibraryId));
         }
     }
 }
