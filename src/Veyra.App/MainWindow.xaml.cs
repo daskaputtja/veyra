@@ -32,6 +32,13 @@ public sealed partial class MainWindow : Window, INavigator
 
         RestoreBounds();
         AppWindow.Closing += (_, _) => SaveBounds();
+        Closed += (_, _) =>
+        {
+            // Close the player first so it stops cleanly (progress saved, mpv shut down) before the app exits.
+            _closed = true;
+            _player?.Close();
+            _player = null;
+        };
         Session.SignedOut += (_, _) => UiThread.Post(ShowOnboarding);
         Session.ProfileLocked += (_, _) => UiThread.Post(ShowOnboarding);
         App.Updates.Changed += (_, _) => UiThread.Post(() =>
@@ -103,13 +110,25 @@ public sealed partial class MainWindow : Window, INavigator
     /// <summary>Re-reads the inbox badge and request availability.</summary>
     public void RefreshStatus() => _ = Shell?.ViewModel.RefreshStatusAsync();
 
+    private bool _closed;
+
     private void OpenPlayer(PlayerRoute route)
     {
         _player?.Close();
         _player = new PlayerWindow(route, this);
-        _player.Closed += (_, _) =>
+        _player.Closed += (sender, _) =>
         {
-            _player = null;
+            if (ReferenceEquals(_player, sender))
+            {
+                _player = null;
+            }
+
+            // The main window may already be gone (closed while a player was open): never touch it then.
+            if (_closed)
+            {
+                return;
+            }
+
             Activate();
             Shell?.RefreshCurrent();
         };

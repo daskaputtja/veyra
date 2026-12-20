@@ -52,6 +52,48 @@ public sealed class MpvVideoEngine : IVideoEngine, IDisposable
         }
     }
 
+    /// <summary>Live figures for the playback info panel; anything mpv can't report right now is left unknown.</summary>
+    public EngineStats ReadStats()
+    {
+        try
+        {
+            MpvPlayer p = Player;
+            return new EngineStats
+            {
+                Engine = p.GetString("mpv-version"),
+                VideoCodec = p.GetString("video-format"),
+                AudioCodec = p.GetString("audio-codec-name"),
+                VideoWidth = Int(p.GetInt64("video-params/w")),
+                VideoHeight = Int(p.GetInt64("video-params/h")),
+                WindowWidth = Int(p.GetInt64("osd-width")),
+                WindowHeight = Int(p.GetInt64("osd-height")),
+                HardwareDecoder = p.GetString("hwdec-current"),
+                SourceFps = p.GetDouble("container-fps"),
+                DisplayFps = p.GetDouble("display-fps"),
+                DroppedFrames = p.GetInt64("frame-drop-count"),
+                DecoderDroppedFrames = p.GetInt64("decoder-frame-drop-count"),
+                DelayedFrames = p.GetInt64("vo-delayed-frame-count"),
+                OutputPrimaries = p.GetString("video-target-params/primaries"),
+                OutputTransfer = p.GetString("video-target-params/gamma"),
+                PixelFormat = p.GetString("video-params/hw-pixelformat") ?? p.GetString("video-params/pixelformat"),
+                AudioSampleRate = Int(p.GetInt64("audio-params/samplerate")),
+                AudioChannels = Int(p.GetInt64("audio-out-params/channel-count")),
+                AudioOutputFormat = p.GetString("audio-out-params/format"),
+                AudioDevice = p.GetString("current-ao")?.ToUpperInvariant(),
+                VideoBitrate = p.GetDouble("video-bitrate"),
+                AudioBitrate = p.GetDouble("audio-bitrate"),
+                BufferedSeconds = p.GetDouble("demuxer-cache-duration"),
+                NetworkBytesPerSecond = p.GetDouble("cache-speed"),
+            };
+        }
+        catch (Exception ex) when (ex is MpvException or ObjectDisposedException)
+        {
+            return new EngineStats();
+        }
+    }
+
+    private static int? Int(long? value) => value is { } v and >= int.MinValue and <= int.MaxValue ? (int)v : null;
+
     public bool IsBuffered(double playerSeconds)
     {
         try

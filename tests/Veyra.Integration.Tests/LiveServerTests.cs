@@ -147,6 +147,27 @@ public sealed class LiveServerTests(ITestOutputHelper output)
         await WaitUntil(() => controller.SourcePosition > 1.5, "playback to advance");
         await controller.ReportProgressAsync();
 
+        // The playback info panel, built from the real plan and real mpv figures.
+        IReadOnlyList<InfoSection> info = PlaybackInfo.Build(controller.Plan, controller.Version, engine.ReadStats());
+        foreach (InfoSection section in info)
+        {
+            output.WriteLine(section.Title.ToUpperInvariant());
+            foreach (InfoRow row in section.Rows)
+            {
+                output.WriteLine($"  {row.Label,-20} {row.Value}");
+            }
+        }
+
+        string Row(string sectionTitle, string label) =>
+            info.Single(x => x.Title == sectionTitle).Rows.Single(r => r.Label == label).Value;
+        Assert.Equal("Direct play", Row("Player", "Play method"));
+        Assert.Equal("The original file plays as is", Row("Player", "Why"));
+        Assert.StartsWith("HEVC", Row("Source file", "Video codec"), StringComparison.Ordinal);
+        Assert.Equal("HEVC", Row("Playback stream", "Video codec"));
+        Assert.Equal(Row("Source file", "Resolution"), Row("Video", "Video resolution"));
+        Assert.Equal("Software", Row("Video", "Decoder"));
+        Assert.StartsWith("mpv", Row("Player", "Player"), StringComparison.Ordinal);
+
         // Audio: switch to the French track (ordinal 1) and check mpv follows.
         await controller.SelectAudioAsync(1);
         await WaitUntil(() => mpv.GetTracks().Any(t => t.Type == "audio" && t.IsSelected && t.Language == "fre"), "French audio selected");

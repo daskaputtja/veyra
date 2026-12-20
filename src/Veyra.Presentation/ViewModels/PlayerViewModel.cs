@@ -426,6 +426,15 @@ public sealed partial class PlayerViewModel : ViewModelBase, IAsyncDisposable
             s.AudioCodec is { } codec ? $"{codec.ToUpperInvariant()} {s.AudioLayout ?? (s.AudioChannels is { } ch ? $"{ch}ch" : string.Empty)}".Trim() : null,
             s.BitrateKbps is { } kbps ? $"{kbps / 1000.0:0.#} Mbps" : null,
         }.Where(p => !string.IsNullOrEmpty(p)));
+        if (plan.DecisionReason is { Length: > 0 } reason)
+        {
+            StreamInfo += "  ·  " + reason;
+        }
+
+        if (IsInfoVisible)
+        {
+            RefreshInfo();
+        }
 
         foreach (TrackOption a in AudioOptions)
         {
@@ -486,6 +495,11 @@ public sealed partial class PlayerViewModel : ViewModelBase, IAsyncDisposable
             if (_controller is null)
             {
                 return;
+            }
+
+            if (IsInfoVisible && Environment.TickCount64 - _lastInfoTick >= 1000)
+            {
+                RefreshInfo();
             }
 
             double source = _controller.SourcePosition;
@@ -646,6 +660,45 @@ public sealed partial class PlayerViewModel : ViewModelBase, IAsyncDisposable
 
     [RelayCommand]
     private void ToggleInfo() => IsInfoVisible = !IsInfoVisible;
+
+    /// <summary>The "Playback info" panel: server decision, live engine figures and the source file.</summary>
+    public ObservableCollection<InfoSection> InfoSections { get; } = [];
+
+    private long _lastInfoTick;
+
+    partial void OnIsInfoVisibleChanged(bool value)
+    {
+        if (value)
+        {
+            RefreshInfo();
+        }
+    }
+
+    private void RefreshInfo()
+    {
+        _lastInfoTick = Environment.TickCount64;
+        IReadOnlyList<InfoSection> sections = PlaybackInfo.Build(_controller?.Plan, _controller?.Version, _engine?.ReadStats());
+
+        // Update in place when the shape is unchanged, so the panel doesn't flicker every second.
+        if (sections.Count == InfoSections.Count && sections.Select(x => x.Title).SequenceEqual(InfoSections.Select(x => x.Title)))
+        {
+            for (int i = 0; i < sections.Count; i++)
+            {
+                if (!sections[i].Rows.SequenceEqual(InfoSections[i].Rows))
+                {
+                    InfoSections[i] = sections[i];
+                }
+            }
+
+            return;
+        }
+
+        InfoSections.Clear();
+        foreach (InfoSection section in sections)
+        {
+            InfoSections.Add(section);
+        }
+    }
 
     [RelayCommand]
     private void ToggleMute() => IsMuted = !IsMuted;

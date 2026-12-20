@@ -2,6 +2,7 @@
     x:Class="Veyra.App.Player.PlayerWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:playback="using:Veyra.Core.Playback"
     xmlns:app="using:Veyra.App"
     xmlns:platform="using:Veyra.App.Platform"
     Title="Veyra">
@@ -43,16 +44,53 @@
                         Command="{x:Bind ViewModel.ToggleInfoCommand}" ToolTipService.ToolTip="Playback info (I)" />
             </Grid>
 
-            <!-- Info panel -->
-            <Border Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,0,24,0" Padding="18,14"
-                    Background="#CC0A0A0A" CornerRadius="14" BorderBrush="{StaticResource VeyraHairlineBrush}" BorderThickness="1"
-                    MaxWidth="520" Visibility="{x:Bind app:Ui.Visible(ViewModel.IsInfoVisible), Mode=OneWay}">
-                <StackPanel Spacing="6">
-                    <TextBlock Text="PLAYBACK" Style="{StaticResource VeyraCaptionCapsStyle}" />
-                    <TextBlock Text="{x:Bind ViewModel.StreamInfo, Mode=OneWay}" TextWrapping="Wrap" FontSize="13" />
-                    <TextBlock Text="{x:Bind ViewModel.Warning, Mode=OneWay}" TextWrapping="Wrap" FontSize="12"
-                               Foreground="{StaticResource VeyraTextSecondaryBrush}" Visibility="{x:Bind app:Ui.VisibleIf(ViewModel.Warning), Mode=OneWay}" />
-                </StackPanel>
+            <!-- Info panel: what the server decided, what mpv is doing, and the source file -->
+            <Border Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,0,24,0" Padding="20,16,20,18"
+                    Background="#E60A0A0A" CornerRadius="14" BorderBrush="{StaticResource VeyraHairlineBrush}" BorderThickness="1"
+                    Width="380"
+                    Visibility="{x:Bind app:Ui.Visible(ViewModel.IsInfoVisible), Mode=OneWay}">
+                <Grid RowSpacing="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Grid>
+                        <TextBlock Text="Playback info" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <Button Style="{StaticResource VeyraPlayerIconButtonStyle}" Content="&#xE711;" FontSize="12" Width="32" Height="32"
+                                HorizontalAlignment="Right" Command="{x:Bind ViewModel.ToggleInfoCommand}"
+                                ToolTipService.ToolTip="Close (I)" AutomationProperties.Name="Close playback info" />
+                    </Grid>
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled" Margin="0,0,-12,0" Padding="0,0,12,0">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="{x:Bind ViewModel.Warning, Mode=OneWay}" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,6"
+                                       Foreground="{StaticResource VeyraTextSecondaryBrush}" Visibility="{x:Bind app:Ui.VisibleIf(ViewModel.Warning), Mode=OneWay}" />
+                            <ItemsControl ItemsSource="{x:Bind ViewModel.InfoSections}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="playback:InfoSection">
+                                        <StackPanel Margin="0,6,0,8" Spacing="5">
+                                            <TextBlock Text="{x:Bind Title}" Style="{StaticResource VeyraCaptionCapsStyle}" Margin="0,0,0,2" />
+                                            <ItemsControl ItemsSource="{x:Bind Rows}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="playback:InfoRow">
+                                                        <Grid ColumnSpacing="16">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="*" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Text="{x:Bind Label}" FontSize="13" Foreground="{StaticResource VeyraTextSecondaryBrush}" />
+                                                            <TextBlock Grid.Column="1" Text="{x:Bind Value}" FontSize="13" TextAlignment="Right"
+                                                                       TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
             </Border>
 
             <!-- Bottom: seek bar and transport -->

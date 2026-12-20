@@ -295,7 +295,42 @@ public sealed record PlaybackSource(
     string? AudioCodec,
     int? AudioChannels,
     string? AudioLayout,
-    int? BitrateKbps);
+    int? BitrateKbps)
+{
+    public int? BitDepth { get; init; }
+
+    public string? ColorRange { get; init; }
+
+    public double? FrameRate { get; init; }
+
+    public string? VideoProfile { get; init; }
+
+    public int? DolbyVisionProfile { get; init; }
+
+    public bool Hdr10Plus { get; init; }
+}
+
+/// <summary>What the server actually sends: equal to the source for direct play, the output format otherwise.</summary>
+public sealed record EffectiveRecipeV3
+{
+    public string? VideoCodec { get; init; }
+
+    public string? AudioCodec { get; init; }
+
+    public int? AudioChannels { get; init; }
+
+    public string? AudioLayout { get; init; }
+
+    public int? Width { get; init; }
+
+    public int? Height { get; init; }
+
+    public string? DynamicRange { get; init; }
+
+    public int? BitrateKbps { get; init; }
+
+    public string? SegmentContainer { get; init; }
+}
 
 public sealed record PlaybackPlan
 {
@@ -326,6 +361,8 @@ public sealed record PlaybackPlan
     public required string EffectiveMediaFileId { get; init; }
 
     public PlaybackSource? Source { get; init; }
+
+    public EffectiveRecipeV3? EffectiveRecipe { get; init; }
 
     public bool IsDirect => Delivery == "original_http";
 

@@ -153,6 +153,14 @@ public sealed partial class PlayerWindow : Window
 
     private async void OnClosed(object sender, WindowEventArgs args)
     {
+        // WinUI can raise Closed a second time (for example when the main window closes and takes this one with it).
+        // Shutting mpv and the video window down twice is unsafe, so only the first one counts.
+        if (_closing)
+        {
+            Diagnostics.Log("Player: closed again (ignored)");
+            return;
+        }
+
         _closing = true;
         _hideTimer.Stop();
         Diagnostics.Log("Player: closing");
@@ -187,7 +195,7 @@ public sealed partial class PlayerWindow : Window
     private void HideControls()
     {
         _hideTimer.Stop();
-        if (ViewModel.IsPaused || _scrubbing || Preview.Visibility == Visibility.Visible)
+        if (ViewModel.IsPaused || ViewModel.IsInfoVisible || _scrubbing || Preview.Visibility == Visibility.Visible)
         {
             return;
         }
