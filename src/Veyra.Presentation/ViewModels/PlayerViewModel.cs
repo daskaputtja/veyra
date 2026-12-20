@@ -21,6 +21,9 @@ public sealed partial class TrackOption(string label, object? value, string? det
 
     public object? Value { get; } = value;
 
+    /// <summary>Sub-menu this option belongs in ("Commentary"), or null for the top level.</summary>
+    public string? Group { get; init; }
+
     [ObservableProperty]
     public partial bool IsSelected { get; set; }
 }
@@ -117,6 +120,10 @@ public sealed partial class PlayerViewModel : ViewModelBase, IAsyncDisposable
     public partial string? Toast { get; set; }
 
     public SubtitleStyle SubtitleStyle => _session.Preferences.Subtitles;
+
+    /// <summary>Which style options affect the subtitles playing now.</summary>
+    [ObservableProperty]
+    public partial SubtitleStyleSupport SubtitleStyleSupport { get; set; } = SubtitleStyleSupport.All;
 
     public double SubtitleOffset => _engine?.SubtitleOffset ?? 0;
 
@@ -459,13 +466,22 @@ public sealed partial class PlayerViewModel : ViewModelBase, IAsyncDisposable
         SubtitleOptions.Clear();
         var off = new TrackOption("Off", null) { IsSelected = plan.Subtitle.Mode == "off" };
         SubtitleOptions.Add(off);
-        foreach (SubtitleInventoryItemV3 row in plan.Subtitle.Inventory.Where(r => r.Unplayable != true))
+        SubtitleInventoryItemV3? playing = null;
+        // Commentary tracks go last, in their own group, so the language list stays readable.
+        foreach (SubtitleInventoryItemV3 row in plan.Subtitle.Inventory
+            .Where(r => r.Unplayable != true)
+            .OrderBy(r => SubtitleTrackText.IsCommentary(r.Label)))
         {
-            SubtitleOptions.Add(new TrackOption(row.DisplayName, row, row.Codec?.ToUpperInvariant())
+            bool selected = plan.Subtitle.Mode != "off" && row.TrackId == plan.Subtitle.TrackId;
+            playing = selected ? row : playing;
+            SubtitleOptions.Add(new TrackOption(row.DisplayName, row, SubtitleTrackText.FormatName(row.Codec))
             {
-                IsSelected = plan.Subtitle.Mode != "off" && row.TrackId == plan.Subtitle.TrackId,
+                IsSelected = selected,
+                Group = SubtitleTrackText.IsCommentary(row.Label) ? "Commentary" : null,
             });
         }
+
+        SubtitleStyleSupport = SubtitleStyleSupport.For(plan.Subtitle.Mode, playing, _session.Preferences.Subtitles.OverrideStyled);
 
         OnPropertyChanged(nameof(HasSubtitleOptions));
         QualityOptions.Clear();
