@@ -103,6 +103,9 @@ public sealed record LocalPreferences
 
     public string CreditsSkipMode { get; init; } = "ask";
 
+    /// <summary>Calendar filter: following, trending or all.</summary>
+    public string CalendarFilter { get; init; } = "following";
+
     public bool AutoPlayNext { get; init; } = true;
 
     public int? MaxBitrateKbps { get; init; }

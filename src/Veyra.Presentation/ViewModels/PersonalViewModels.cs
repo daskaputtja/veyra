@@ -96,75 +96,261 @@ public sealed partial class MyCollectionsViewModel(AppSession session, INavigato
     }
 }
 
+/// <summary>A poster on the calendar: series, "S1 · E3 · TITLE" and the local air time, as on Silo's calendar.</summary>
 public sealed class CalendarEntry(CalendarEvent e, AppSession session)
 {
     public CalendarEvent Event { get; } = e;
 
     public string Title { get; } = e.Title;
 
-    public string Subtitle { get; } = e.Type == "episode" && e.SeasonNumber is { } s && e.EpisodeNumber is { } n
-        ? $"S{s} · E{n}" + (string.IsNullOrEmpty(e.EpisodeTitle) ? string.Empty : $"  ·  {e.EpisodeTitle}")
-        : e.Type == "movie" ? "Film" : e.Type;
+    public string Subtitle { get; } = CalendarText.Episode(e);
 
-    public string Time { get; } = string.IsNullOrEmpty(e.AirTime) ? string.Empty : e.AirTime;
+    public string Time { get; } = CalendarText.Time(e);
 
     public Uri? Poster { get; } = session.Image(e.PosterUrl);
 
+    public string Initials { get; } = string.Concat(e.Title.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])));
+
+    /// <summary>FINALE, NEW SEASON, PREMIERE…: the first badge the server gives, if any.</summary>
+    public string? Badge { get; } = CalendarText.Badge(e.Badges);
+
+    public bool HasBadge => Badge is not null;
+
     public bool Watched { get; } = e.Watched;
+
+    public double Opacity => Watched ? 0.55 : 1;
+
+    /// <summary>Clicking opens the series (for an episode) so seasons can be browsed.</summary>
+    public string TitleId { get; } = string.IsNullOrEmpty(e.SeriesId) ? e.ContentId : e.SeriesId;
 }
 
-public sealed class CalendarDayGroup(DateOnly date, IReadOnlyList<CalendarEntry> entries, DateOnly today)
+public static class CalendarText
+{
+    public static string Episode(CalendarEvent e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        if (e.Type == "movie")
+        {
+            return "FILM";
+        }
+
+        var parts = new List<string>(3);
+        if (e.SeasonNumber is { } s)
+        {
+            parts.Add($"S{s}");
+        }
+
+        if (e.EpisodeNumber is { } n)
+        {
+            parts.Add($"E{n}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(e.EpisodeTitle))
+        {
+            parts.Add(e.EpisodeTitle.ToUpper(CultureInfo.CurrentCulture));
+        }
+
+        return string.Join(" · ", parts);
+    }
+
+    /// <summary>Local time like "9:00PM"; empty when only the day is known.</summary>
+    public static string Time(CalendarEvent e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        return e.AirAt is { } at ? at.ToLocalTime().ToString("h:mmtt", CultureInfo.InvariantCulture) : e.AirTime ?? string.Empty;
+    }
+
+    public static string? Badge(IReadOnlyList<string>? badges) =>
+        badges?.FirstOrDefault(b => !string.IsNullOrWhiteSpace(b)) is { } b ? b.Replace('_', ' ').ToUpperInvariant() : null;
+
+    /// <summary>"Monday, December 14th".</summary>
+    public static string DayHeading(DateOnly date)
+    {
+        int d = date.Day;
+        string suffix = (d % 100) is 11 or 12 or 13 ? "th" : (d % 10) switch { 1 => "st", 2 => "nd", 3 => "rd", _ => "th" };
+        return date.ToString("dddd, MMMM ", CultureInfo.CurrentCulture) + d.ToString(CultureInfo.CurrentCulture) + suffix;
+    }
+
+    /// <summary>"Dec 14 – 20, 2026", or across months/years "Dec 28 – Jan 3, 2027".</summary>
+    public static string WeekRange(DateOnly start, DateOnly end)
+    {
+        CultureInfo c = CultureInfo.CurrentCulture;
+        if (start.Year != end.Year)
+        {
+            return $"{start.ToString("MMM d, yyyy", c)} – {end.ToString("MMM d, yyyy", c)}";
+        }
+
+        return start.Month == end.Month
+            ? $"{start.ToString("MMM d", c)} – {end.Day.ToString(c)}, {end.Year.ToString(c)}"
+            : $"{start.ToString("MMM d", c)} – {end.ToString("MMM d", c)}, {end.Year.ToString(c)}";
+    }
+}
+
+/// <summary>One day in the strip across the top of the calendar.</summary>
+public sealed partial class CalendarDayChip(DateOnly date, bool hasEvents, bool isToday) : ObservableObject
 {
     public DateOnly Date { get; } = date;
 
-    public string DayName { get; } = date == today ? "Today" : date == today.AddDays(1) ? "Tomorrow" : date.ToString("dddd", CultureInfo.CurrentCulture);
+    public string DayName { get; } = date.ToString("ddd", CultureInfo.CurrentCulture).ToUpper(CultureInfo.CurrentCulture);
 
-    public string DateLabel { get; } = date.ToString("d MMMM", CultureInfo.CurrentCulture);
+    public string Number { get; } = date.Day.ToString(CultureInfo.CurrentCulture);
 
-    public bool IsToday { get; } = date == today;
+    public bool HasEvents { get; } = hasEvents;
 
-    public IReadOnlyList<CalendarEntry> Entries { get; } = entries;
+    public bool IsToday { get; } = isToday;
 
-    public bool IsEmpty => Entries.Count == 0;
+    [ObservableProperty]
+    public partial bool IsSelected { get; set; }
 }
 
-/// <summary>Release calendar, a week at a time (Silo allows up to 31 days per request).</summary>
+/// <summary>A day with releases: heading and its posters.</summary>
+public sealed class CalendarDayGroup(DateOnly date, IReadOnlyList<CalendarEntry> entries)
+{
+    public DateOnly Date { get; } = date;
+
+    public string Heading { get; } = CalendarText.DayHeading(date);
+
+    public IReadOnlyList<CalendarEntry> Entries { get; } = entries;
+}
+
+/// <summary>A pill in the Following / Trending / All switch.</summary>
+public sealed partial class CalendarFilterOption(string value, string label) : ObservableObject
+{
+    public string Value { get; } = value;
+
+    public string Label { get; } = label;
+
+    [ObservableProperty]
+    public partial bool IsSelected { get; set; }
+}
+
+/// <summary>Release calendar a week at a time, laid out like Silo's web calendar.</summary>
 public sealed partial class CalendarViewModel(AppSession session, INavigator navigator) : ViewModelBase
 {
     private DateOnly _weekStart = StartOfWeek(DateOnly.FromDateTime(DateTime.Now));
+    private int _generation;
+
+    /// <summary>Raised after a load, with the day to scroll to (today, if it is in the week).</summary>
+    public event EventHandler<CalendarDayGroup?>? Loaded;
+
+    public ObservableCollection<CalendarDayChip> Week { get; } = [];
 
     public ObservableCollection<CalendarDayGroup> Days { get; } = [];
 
-    public IReadOnlyList<Choice<string>> Filters { get; } =
+    public IReadOnlyList<CalendarFilterOption> Filters { get; } =
     [
-        new("all", "Everything in my library"), new("following", "Series I follow"), new("favorites", "Favourites"), new("watchlist", "Watchlist"),
+        new("following", "Following"), new("trending", "Trending"), new("all", "All"),
+    ];
+
+    public IReadOnlyList<Choice<string?>> Libraries { get; } =
+    [
+        new(null, "All Libraries"),
+        .. session.Libraries.Where(l => l.Kind == LibraryKind.Video).Select(l => new Choice<string?>(l.Id, l.Name)),
     ];
 
     [ObservableProperty]
-    public partial Choice<string> Filter { get; set; } = new("all", "Everything in my library");
+    public partial Choice<string?>? Library { get; set; }
 
     [ObservableProperty]
     public partial string RangeLabel { get; set; } = string.Empty;
 
-    partial void OnFilterChanged(Choice<string> value) => _ = LoadAsync();
+    [ObservableProperty]
+    public partial bool IsEmpty { get; set; }
+
+    public string EmptyMessage => SelectedFilter.Value == "following"
+        ? "Nothing from the series you follow airs this week. Try Trending or All."
+        : "Nothing airs this week.";
+
+    private CalendarFilterOption SelectedFilter => Filters.FirstOrDefault(f => f.IsSelected) ?? Filters[0];
+
+    partial void OnLibraryChanged(Choice<string?>? value) => _ = LoadAsync();
 
     [RelayCommand]
-    public Task LoadAsync() => RunAsync(async () =>
+    private Task SelectFilterAsync(CalendarFilterOption? option)
     {
-        DateOnly end = _weekStart.AddDays(6);
-        RangeLabel = $"{_weekStart.ToString("d MMM", CultureInfo.CurrentCulture)} – {end.ToString("d MMM yyyy", CultureInfo.CurrentCulture)}";
-        Veyra.Core.Models.Calendar calendar = await session.Personal.GetCalendarAsync(_weekStart, end, Filter?.Value ?? "all", TimeZoneId());
-        var byDate = calendar.Events.ToDictionary(d => d.Date, d => d.Items);
-        DateOnly today = DateOnly.FromDateTime(DateTime.Now);
-        Days.Clear();
-        for (int i = 0; i < 7; i++)
+        if (option is null || option.IsSelected)
         {
-            DateOnly date = _weekStart.AddDays(i);
-            string key = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            IReadOnlyList<CalendarEvent> events = byDate.TryGetValue(key, out IReadOnlyList<CalendarEvent>? list) ? list : [];
-            Days.Add(new CalendarDayGroup(date, events.Select(e => new CalendarEntry(e, session)).ToList(), today));
+            return Task.CompletedTask;
         }
-    });
+
+        foreach (CalendarFilterOption f in Filters)
+        {
+            f.IsSelected = ReferenceEquals(f, option);
+        }
+
+        if (session.Preferences.CalendarFilter != option.Value)
+        {
+            session.SavePreferences(session.Preferences with { CalendarFilter = option.Value });
+        }
+
+        OnPropertyChanged(nameof(EmptyMessage));
+        return LoadAsync();
+    }
+
+    [RelayCommand]
+    public Task LoadAsync()
+    {
+        if (!Filters.Any(f => f.IsSelected))
+        {
+            (Filters.FirstOrDefault(f => f.Value == session.Preferences.CalendarFilter) ?? Filters[0]).IsSelected = true;
+            OnPropertyChanged(nameof(EmptyMessage));
+        }
+
+        int generation = ++_generation;
+        return RunAsync(async () =>
+        {
+            DateOnly start = _weekStart;
+            DateOnly end = start.AddDays(6);
+            RangeLabel = CalendarText.WeekRange(start, end);
+            Veyra.Core.Models.Calendar calendar = await session.Personal.GetCalendarAsync(start, end, SelectedFilter.Value, TimeZoneId(), Library?.Value);
+            if (generation != _generation)
+            {
+                return; // a newer week or filter was asked for meanwhile
+            }
+
+            var byDate = calendar.Events.GroupBy(d => d.Date).ToDictionary(g => g.Key, g => g.SelectMany(d => d.Items).ToList());
+            DateOnly today = DateOnly.FromDateTime(DateTime.Now);
+            Week.Clear();
+            Days.Clear();
+            CalendarDayGroup? scrollTo = null;
+            for (int i = 0; i < 7; i++)
+            {
+                DateOnly date = start.AddDays(i);
+                string key = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                List<CalendarEvent> events = byDate.TryGetValue(key, out List<CalendarEvent>? list) ? list : [];
+                var chip = new CalendarDayChip(date, events.Count > 0, date == today) { IsSelected = date == today };
+                Week.Add(chip);
+                if (events.Count > 0)
+                {
+                    var group = new CalendarDayGroup(date, events.OrderBy(e => e.AirAt ?? DateTimeOffset.MaxValue).Select(e => new CalendarEntry(e, session)).ToList());
+                    Days.Add(group);
+                    if (date == today)
+                    {
+                        scrollTo = group;
+                    }
+                }
+            }
+
+            IsEmpty = Days.Count == 0;
+            Loaded?.Invoke(this, scrollTo);
+        });
+    }
+
+    /// <summary>Selects a day in the strip; returns its section to scroll to, if it has releases.</summary>
+    public CalendarDayGroup? SelectDay(CalendarDayChip? chip)
+    {
+        if (chip is null)
+        {
+            return null;
+        }
+
+        foreach (CalendarDayChip c in Week)
+        {
+            c.IsSelected = ReferenceEquals(c, chip);
+        }
+
+        return Days.FirstOrDefault(d => d.Date == chip.Date);
+    }
 
     [RelayCommand]
     private Task PreviousWeekAsync()
@@ -181,7 +367,7 @@ public sealed partial class CalendarViewModel(AppSession session, INavigator nav
     }
 
     [RelayCommand]
-    private Task ThisWeekAsync()
+    private Task TodayAsync()
     {
         _weekStart = StartOfWeek(DateOnly.FromDateTime(DateTime.Now));
         return LoadAsync();
@@ -192,15 +378,12 @@ public sealed partial class CalendarViewModel(AppSession session, INavigator nav
     {
         if (entry is not null)
         {
-            navigator.Navigate(new DetailRoute(entry.Event.ContentId));
+            navigator.Navigate(new DetailRoute(entry.TitleId));
         }
     }
 
-    private static DateOnly StartOfWeek(DateOnly day)
-    {
-        int offset = ((int)day.DayOfWeek - (int)CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek + 7) % 7;
-        return day.AddDays(-offset);
-    }
+    /// <summary>Weeks run Monday to Sunday, as on Silo.</summary>
+    private static DateOnly StartOfWeek(DateOnly day) => day.AddDays(-(((int)day.DayOfWeek + 6) % 7));
 
     /// <summary>The IANA zone for this PC (Silo expects IANA names; Windows uses its own).</summary>
     private static string? TimeZoneId() =>

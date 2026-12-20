@@ -31,12 +31,13 @@ public sealed class PersonalService(SiloClient client, Func<ArtworkWidths> width
 
     /// <summary>Releases between two dates. <paramref name="filter"/>: all, following, favorites, watchlist.</summary>
     public Task<Calendar> GetCalendarAsync(DateOnly start, DateOnly end, string filter = "all", string? timeZone = null,
-        CancellationToken cancellationToken = default) =>
+        string? libraryId = null, CancellationToken cancellationToken = default) =>
         Client.GetAsync<Calendar>(new Query()
             .Add("start", start.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture))
             .Add("end", end.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture))
             .Add("filter", filter)
             .Add("timezone", timeZone)
+            .Add("library_id", libraryId)
             .Apply("/api/v2/calendar"), AuthMode.Profile, cancellationToken);
 
     public Task<NotificationListOutputBody> GetNotificationsAsync(string? cursor = null, CancellationToken cancellationToken = default) =>

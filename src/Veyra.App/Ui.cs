@@ -39,6 +39,23 @@ public static class Ui
 
     public static double Opacity(bool dim) => dim ? 0.45 : 1;
 
+    /// <summary>1 when <paramref name="shown"/>, else 0 (keeps the element's space, unlike Visibility).</summary>
+    public static double Shown(bool shown) => shown ? 1 : 0;
+
+    /// <summary>A solid brush picked by a condition, from "#AARRGGBB" colours.</summary>
+    public static SolidColorBrush Brush(bool condition, string whenTrue, string whenFalse) => new(ParseColor(condition ? whenTrue : whenFalse));
+
+    private static Windows.UI.Color ParseColor(string hex)
+    {
+        uint argb = uint.Parse(hex.TrimStart('#'), System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture);
+        if (hex.TrimStart('#').Length == 6)
+        {
+            argb |= 0xFF000000;
+        }
+
+        return Windows.UI.Color.FromArgb((byte)(argb >> 24), (byte)(argb >> 16), (byte)(argb >> 8), (byte)argb);
+    }
+
     public static string Number(int n) => n.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     public static string Count(int? n) => n?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;

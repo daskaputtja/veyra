@@ -37,7 +37,11 @@ public sealed record CalendarEvent(
     int? EpisodeNumber,
     string? EpisodeTitle,
     string? PosterUrl,
-    IReadOnlyList<string>? Badges);
+    IReadOnlyList<string>? Badges)
+{
+    /// <summary>The air instant (UTC), when the server knows the time as well as the day.</summary>
+    public DateTimeOffset? AirAt { get; init; }
+}
 
 public sealed record CalendarDay
 {
