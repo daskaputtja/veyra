@@ -40,9 +40,8 @@ Download **VeyraSetup.exe** from the latest [release](../../releases). It instal
 download in the background and install when you restart Veyra (Settings → Updates).
 
 To publish a release, push a version tag (`git tag v0.3.0 && git push origin v0.3.0`). The Release
-workflow builds, smoke-tests and packages Veyra with [Velopack](https://velopack.io). It needs the
-repository secret `VEYRA_UPDATE_TOKEN`: a fine-grained token with read-only *Contents* access to this
-repository only, which installed copies use to read releases.
+workflow builds, smoke-tests and packages Veyra with [Velopack](https://velopack.io). Installed copies read
+the public releases directly, so no token or secret is needed.
 
 Every push also builds a portable zip in **Actions → CI** for testing.
 
