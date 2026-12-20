@@ -5,7 +5,7 @@ using Veyra.Presentation.Services;
 namespace Veyra.App.Platform;
 
 /// <summary>Facts about this PC for the playback capability advertisement.</summary>
-internal sealed class WindowsDeviceInfo : IDeviceInfo
+public sealed class WindowsDeviceInfo : IDeviceInfo
 {
     private Window? _window;
 

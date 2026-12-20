@@ -1,0 +1,46 @@
+# Roadmap: parity with Silo's apps
+
+Feature inventory taken from Silo's Android `FEATURES.md` and the Apple app. Milestones are ordered by what
+matters most for watching films and series on a Windows PC.
+
+## Milestone 1: core watch loop (in progress)
+
+- [x] Server connection, address probing, setup detection
+- [x] Password sign-in, device-code sign-in, token refresh, sign-out
+- [x] Profiles, PIN profiles, saved sessions (DPAPI-encrypted)
+- [x] Home rows and hero, library grids (sort, genre, A–Z, infinite scroll)
+- [x] Movie, series, season and episode pages; cast; versions; More like this; person pages; search
+- [x] Favourites, watchlist, watched, rating API, Continue Watching dismissals
+- [x] Playback v3: direct play, remux, transcode, resume, progress heartbeats, stop
+- [x] Audio, subtitle and quality switching; seek re-anchoring; failure recovery replans
+- [x] Skip intro/credits/recap; Up Next with countdown and "still watching" limit; trickplay; chapters
+- [x] Player shortcuts (Space/K, J/L, arrows, F, M, I, S, N, 0–9, media keys)
+- [ ] Hands-on validation of the WinUI app on Windows (layout, player window layering, HDR)
+- [ ] Realtime home refresh over the events WebSocket
+- [ ] System media controls (SMTC) and taskbar thumbnail buttons
+- [ ] Choose a licence
+
+## Milestone 2: everyday comfort
+
+- LAN discovery (`_silo._tcp`)
+- Collections and box sets; watchlist and favourites pages; history
+- Release calendar; notifications inbox
+- Requests (browse, request, track, "notify me")
+- Subtitle search, download and AI translation; subtitle sync
+- Shuffle (library, series, season, collection)
+- Per-profile playback settings synced with the server's settings API
+- Multiple saved servers and accounts
+- Installer (MSIX or Inno Setup) and auto-update
+
+## Milestone 3: beyond video
+
+- Offline downloads (video, audiobooks, books)
+- Audiobook player (chapters, speed, sleep timer, bookmarks)
+- Ebook, PDF and comic reader
+- Watch Party
+- Metadata editing and artwork selection for administrators
+
+## Not planned
+
+Server administration stays in Silo's web admin, as in the official apps. Live TV, DVR and IPTV are Silo
+non-goals.

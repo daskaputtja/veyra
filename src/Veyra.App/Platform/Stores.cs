@@ -73,7 +73,7 @@ internal sealed class JsonSettingsStore(string root) : ISettingsStore
     }
 }
 
-internal sealed class UiDispatcher(DispatcherQueue queue) : IUiDispatcher
+public sealed class UiDispatcher(DispatcherQueue queue) : IUiDispatcher
 {
     public void Post(Action action)
     {

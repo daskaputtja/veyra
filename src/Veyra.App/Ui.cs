@@ -34,5 +34,7 @@ public static class Ui
 
     public static double Opacity(bool dim) => dim ? 0.45 : 1;
 
+    public static string Number(int n) => n.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
     public static string Count(int? n) => n?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
 }
