@@ -72,6 +72,10 @@ public sealed partial class PlayerViewModel : ViewModelBase, IAsyncDisposable
     [ObservableProperty]
     public partial string Subtitle { get; set; } = string.Empty;
 
+    /// <summary>Poster (or backdrop) for the Windows media overlay.</summary>
+    [ObservableProperty]
+    public partial Uri? ArtworkUri { get; set; }
+
     [ObservableProperty]
     public partial double Position { get; set; }
 
@@ -376,6 +380,7 @@ public sealed partial class PlayerViewModel : ViewModelBase, IAsyncDisposable
             ? $"{series}  ·  S{watch.SeasonNumber} E{watch.EpisodeNumber}"
             : watch.Year?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
         Duration = _controller.Duration;
+        ArtworkUri = _session.Image(watch.PosterUrl) ?? _session.Image(watch.BackdropUrl);
 
         AudioOptions.Clear();
         for (int i = 0; i < version.AudioTracks.Count; i++)
@@ -390,13 +395,12 @@ public sealed partial class PlayerViewModel : ViewModelBase, IAsyncDisposable
             Chapters.Add(new ChapterMark(c.Title, c.StartSeconds, Duration > 0 ? c.StartSeconds / Duration : 0));
         }
 
-        IntroSkipMode mode = _session.Preferences.IntroSkipMode switch
-        {
-            "always" => IntroSkipMode.Always,
-            "never" => IntroSkipMode.Never,
-            _ => IntroSkipMode.Ask,
-        };
-        _markers = new MarkerTracker(version.AllMarkers(), mode);
+        LocalPreferences prefs = _session.Preferences;
+        _markers = new MarkerTracker(
+            version.AllMarkers(),
+            MarkerTracker.ParseMode(prefs.IntroSkipMode),
+            MarkerTracker.ParseMode(prefs.CreditsSkipMode),
+            MarkerTracker.ParseMode(prefs.RecapSkipMode));
         _upNextAt = NextEpisodeResolver.PromptAt(Duration, _markers.FinalCreditsStart());
         if (!IsParty)
         {
@@ -587,6 +591,8 @@ public sealed partial class PlayerViewModel : ViewModelBase, IAsyncDisposable
     private Task SeekForwardAsync() => SeekByAsync(_session.Preferences.SeekStepSeconds * 3);
 
     public Task SeekByAsync(double seconds) => SeekSourceAsync((_controller?.SourcePosition ?? 0) + seconds);
+
+    public Task SeekToAsync(double sourceSeconds) => SeekSourceAsync(sourceSeconds);
 
     public Task SeekToFractionAsync(double fraction) => SeekSourceAsync(Math.Clamp(fraction, 0, 1) * Duration);
 

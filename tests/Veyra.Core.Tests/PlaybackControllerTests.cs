@@ -227,6 +227,27 @@ public sealed class PlaybackControllerTests : IDisposable
     }
 
     [Fact]
+    public void Credits_and_recap_follow_their_own_settings()
+    {
+        MarkerOccurrence[] markers =
+        [
+            new("recap", 0, 40, null),
+            new("intro", 40, 90, null),
+            new("credits", 2500, 2600, null),
+        ];
+        var tracker = new MarkerTracker(markers, IntroSkipMode.Ask, creditsMode: IntroSkipMode.Always, recapMode: IntroSkipMode.Never);
+
+        Assert.Null(tracker.Evaluate(10));
+        Assert.Equal(new SkipPrompt("intro", 90, false), tracker.Evaluate(50));
+        SkipPrompt? credits = tracker.Evaluate(2510);
+        Assert.Equal(new SkipPrompt("credits", 2600, true), credits);
+        Assert.Equal("Credits skipped", credits!.Label);
+        Assert.Null(tracker.Evaluate(2520)); // automatic skips happen once
+        Assert.Equal(["recap", "intro", "credits"], tracker.Kinds);
+        Assert.Equal(IntroSkipMode.Ask, MarkerTracker.ParseMode("something else"));
+    }
+
+    [Fact]
     public void NextEpisodeNeverRollsIntoSpecials()
     {
         Episode E(int s, int e) => new($"s{s}e{e}", s, e, null, $"E{e}", null, null, 45, null, null, null, null, null);

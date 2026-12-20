@@ -768,7 +768,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
         AudioPassthrough = p.AudioPassthrough;
         ExclusiveAudio = p.ExclusiveAudio;
         AutoPlayNext = p.AutoPlayNext;
-        IntroSkipMode = p.IntroSkipMode;
+        IntroSkipMode = SkipChoice(p.IntroSkipMode);
+        RecapSkipMode = SkipChoice(p.RecapSkipMode);
+        CreditsSkipMode = SkipChoice(p.CreditsSkipMode);
         SeekStepSeconds = p.SeekStepSeconds;
         MaxBitrate = BitrateOptions.FirstOrDefault(o => o.Kbps == p.MaxBitrateKbps) ?? BitrateOptions[0];
         StartFullScreen = p.StartPlayerFullScreen;
@@ -866,7 +868,15 @@ public sealed partial class SettingsViewModel : ViewModelBase
         new(2_000, "2 Mbps"),
     ];
 
-    public IReadOnlyList<string> IntroSkipModes { get; } = ["ask", "always", "never"];
+    /// <summary>Ask / Always / Never, worded for people.</summary>
+    public IReadOnlyList<Choice<string>> SkipModes { get; } =
+    [
+        new("ask", "Show a Skip button"),
+        new("always", "Skip automatically"),
+        new("never", "Don't offer"),
+    ];
+
+    private Choice<string> SkipChoice(string? value) => SkipModes.FirstOrDefault(c => c.Value == value) ?? SkipModes[0];
 
     [ObservableProperty]
     public partial bool HardwareDecoding { get; set; }
@@ -881,7 +891,13 @@ public sealed partial class SettingsViewModel : ViewModelBase
     public partial bool AutoPlayNext { get; set; }
 
     [ObservableProperty]
-    public partial string IntroSkipMode { get; set; }
+    public partial Choice<string> IntroSkipMode { get; set; }
+
+    [ObservableProperty]
+    public partial Choice<string> RecapSkipMode { get; set; }
+
+    [ObservableProperty]
+    public partial Choice<string> CreditsSkipMode { get; set; }
 
     [ObservableProperty]
     public partial int SeekStepSeconds { get; set; }
@@ -912,7 +928,11 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     partial void OnAutoPlayNextChanged(bool value) => Save();
 
-    partial void OnIntroSkipModeChanged(string value) => Save();
+    partial void OnIntroSkipModeChanged(Choice<string> value) => Save();
+
+    partial void OnRecapSkipModeChanged(Choice<string> value) => Save();
+
+    partial void OnCreditsSkipModeChanged(Choice<string> value) => Save();
 
     partial void OnSeekStepSecondsChanged(int value) => Save();
 
@@ -929,7 +949,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     private void Save()
     {
-        if (MaxBitrate is null || IntroSkipMode is null)
+        if (MaxBitrate is null || IntroSkipMode is null || RecapSkipMode is null || CreditsSkipMode is null)
         {
             return;
         }
@@ -940,7 +960,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
             AudioPassthrough = AudioPassthrough,
             ExclusiveAudio = ExclusiveAudio,
             AutoPlayNext = AutoPlayNext,
-            IntroSkipMode = IntroSkipMode,
+            IntroSkipMode = IntroSkipMode.Value,
+            RecapSkipMode = RecapSkipMode.Value,
+            CreditsSkipMode = CreditsSkipMode.Value,
             SeekStepSeconds = Math.Clamp(SeekStepSeconds, 5, 60),
             MaxBitrateKbps = MaxBitrate.Kbps,
             StartPlayerFullScreen = StartFullScreen,

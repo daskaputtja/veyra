@@ -105,4 +105,16 @@ public class PlaybackInfoTests
     [Fact]
     public void Nothing_known_gives_an_empty_panel_not_a_crash() =>
         Assert.Equal(["Player"], PlaybackInfo.Build(null, null, null).Select(s => s.Title));
+
+    [Fact]
+    public void Skip_markers_are_listed_or_reported_missing()
+    {
+        var with = new WatchFileVersion
+        {
+            FileId = "f1",
+            MarkerSegments = [new MarkerOccurrence("intro", 30, 90, null), new MarkerOccurrence("credits", 2500, 2600, null)],
+        };
+        Assert.Equal("Intro, credits", Row(PlaybackInfo.Build(null, with, null), "Source file", "Skip markers"));
+        Assert.Equal("None found by the server", Row(PlaybackInfo.Build(null, new WatchFileVersion { FileId = "f2" }, null), "Source file", "Skip markers"));
+    }
 }

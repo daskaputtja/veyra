@@ -16,8 +16,8 @@ public sealed record SkipPrompt(string Kind, double SkipTo, bool Automatic)
     public string Label => Kind switch
     {
         "intro" => Automatic ? "Intro skipped" : "Skip intro",
-        "recap" => "Skip recap",
-        "credits" => "Skip credits",
+        "recap" => Automatic ? "Recap skipped" : "Skip recap",
+        "credits" => Automatic ? "Credits skipped" : "Skip credits",
         "preview" => "Skip preview",
         _ => "Skip",
     };
@@ -28,9 +28,16 @@ public sealed record SkipPrompt(string Kind, double SkipTo, bool Automatic)
 /// <see cref="IntroSkipMode.Always"/> skip automatically once. A range the viewer dismissed or
 /// skipped is resolved for the rest of the session.
 /// </summary>
-public sealed class MarkerTracker(IReadOnlyList<MarkerOccurrence> markers, IntroSkipMode introMode, bool autoSkipCredits = false, bool autoSkipRecap = false)
+public sealed class MarkerTracker(
+    IReadOnlyList<MarkerOccurrence> markers,
+    IntroSkipMode introMode,
+    IntroSkipMode creditsMode = IntroSkipMode.Ask,
+    IntroSkipMode recapMode = IntroSkipMode.Ask)
 {
     private readonly HashSet<MarkerOccurrence> _resolved = [];
+
+    /// <summary>The kinds of marker this file has (for the info panel), e.g. "intro", "credits".</summary>
+    public IReadOnlyList<string> Kinds => [.. markers.Select(m => m.Kind).Distinct()];
 
     /// <summary>
     /// Evaluates the position. Returns the prompt to show (or null); when the prompt is automatic the
@@ -44,19 +51,20 @@ public sealed class MarkerTracker(IReadOnlyList<MarkerOccurrence> markers, Intro
             return null;
         }
 
-        bool automatic = current.Kind switch
+        IntroSkipMode mode = current.Kind switch
         {
-            "intro" => introMode == IntroSkipMode.Always,
-            "credits" => autoSkipCredits,
-            "recap" => autoSkipRecap,
-            _ => false,
+            "intro" => introMode,
+            "credits" => creditsMode,
+            "recap" => recapMode,
+            _ => IntroSkipMode.Ask,
         };
 
-        if (current.Kind == "intro" && introMode == IntroSkipMode.Never)
+        if (mode == IntroSkipMode.Never)
         {
             return null;
         }
 
+        bool automatic = mode == IntroSkipMode.Always;
         if (automatic)
         {
             _resolved.Add(current);
@@ -64,6 +72,14 @@ public sealed class MarkerTracker(IReadOnlyList<MarkerOccurrence> markers, Intro
 
         return new SkipPrompt(current.Kind, current.EndSeconds, automatic);
     }
+
+    /// <summary>Reads a saved preference ("ask", "always", "never"); anything else means ask.</summary>
+    public static IntroSkipMode ParseMode(string? value) => value switch
+    {
+        "always" => IntroSkipMode.Always,
+        "never" => IntroSkipMode.Never,
+        _ => IntroSkipMode.Ask,
+    };
 
     /// <summary>The viewer skipped or dismissed the range containing <paramref name="sourceSeconds"/>.</summary>
     public void Resolve(double sourceSeconds)

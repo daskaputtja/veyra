@@ -99,6 +99,10 @@ public sealed record LocalPreferences
 
     public string IntroSkipMode { get; init; } = "ask";
 
+    public string RecapSkipMode { get; init; } = "ask";
+
+    public string CreditsSkipMode { get; init; } = "ask";
+
     public bool AutoPlayNext { get; init; } = true;
 
     public int? MaxBitrateKbps { get; init; }

@@ -153,6 +153,12 @@ public static class PlaybackInfo
         }
 
         Add(source, "Edition", file?.EditionRaw);
+        if (file is not null)
+        {
+            // So "why is there no Skip Intro button?" has an answer: the server found no markers for this file.
+            string[] kinds = [.. file.AllMarkers().Select(m => m.Kind).Distinct()];
+            Add(source, "Skip markers", kinds.Length == 0 ? "None found by the server" : Title(string.Join(", ", kinds)));
+        }
         Section(sections, "Source file", source);
         return sections;
     }

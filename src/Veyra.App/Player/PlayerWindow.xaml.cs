@@ -27,6 +27,23 @@ public sealed partial class PlayerWindow : Window
     private MpvPlayer? _mpv;
     private bool _scrubbing;
     private bool _closing;
+    private readonly SystemMediaControls? _media;
+
+    /// <summary>Media keys and the Windows media overlay. Optional: the player works without them.</summary>
+    private SystemMediaControls? CreateMediaControls()
+    {
+        try
+        {
+            return new SystemMediaControls(ViewModel, DispatcherQueue);
+        }
+#pragma warning disable CA1031 // A missing media session must never stop playback.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            Diagnostics.Log("Media controls unavailable: " + ex.Message);
+            return null;
+        }
+    }
     private string? _previewSheet;
 
     public PlayerWindow(PlayerRoute route, MainWindow owner)
@@ -58,6 +75,7 @@ public sealed partial class PlayerWindow : Window
         };
         Activated += (_, _) => SyncVideo();
         Closed += OnClosed;
+        _media = CreateMediaControls();
 
         ViewModel.CloseRequested += (_, _) => Close();
         ViewModel.PropertyChanged += (_, e) =>
@@ -168,6 +186,7 @@ public sealed partial class PlayerWindow : Window
         // Cut this window loose from the video surface now, while it still exists, so that destroying the
         // surface later cannot make Windows tear this (already closing) WinUI window down a second time.
         _video.Release();
+        _media?.Dispose();
         try
         {
             await ViewModel.DisposeAsync();
@@ -238,6 +257,11 @@ public sealed partial class PlayerWindow : Window
         switch (e.Key)
         {
             case VirtualKey.Space or VirtualKey.K or (VirtualKey)0xB3: // media play/pause
+                if (e.Key == (VirtualKey)0xB3)
+                {
+                    _media?.NoteLocalMediaKey();
+                }
+
                 ViewModel.TogglePauseCommand.Execute(null);
                 break;
             case VirtualKey.Left or VirtualKey.J:
@@ -280,6 +304,11 @@ public sealed partial class PlayerWindow : Window
                 ViewModel.SkipSegmentCommand.Execute(null);
                 break;
             case VirtualKey.N or (VirtualKey)0xB0: // media next track
+                if (e.Key == (VirtualKey)0xB0)
+                {
+                    _media?.NoteLocalMediaKey();
+                }
+
                 ViewModel.PlayNextCommand.Execute(null);
                 break;
             case VirtualKey.Home:

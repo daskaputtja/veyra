@@ -58,10 +58,28 @@
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="Skip intros" FontWeight="SemiBold" />
-                    <TextBlock Text="Ask shows a Skip Intro button; Always skips automatically." Style="{StaticResource VeyraMetaStyle}" />
+                    <TextBlock Text="When Silo has found a show's intro. Press S in the player to skip." Style="{StaticResource VeyraMetaStyle}" TextWrapping="Wrap" />
                 </StackPanel>
-                <ComboBox Grid.Column="1" MinWidth="160" VerticalAlignment="Center"
-                          ItemsSource="{x:Bind ViewModel.IntroSkipModes}" SelectedItem="{x:Bind ViewModel.IntroSkipMode, Mode=TwoWay}" />
+                <ComboBox Grid.Column="1" MinWidth="200" VerticalAlignment="Center" DisplayMemberPath="Label"
+                          ItemsSource="{x:Bind ViewModel.SkipModes}" SelectedItem="{x:Bind ViewModel.IntroSkipMode, Mode=TwoWay}" />
+            </Grid>
+            <Grid Style="{StaticResource SettingCard}">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="Skip recaps" FontWeight="SemiBold" />
+                    <TextBlock Text="The &quot;previously on&quot; at the start of an episode." Style="{StaticResource VeyraMetaStyle}" TextWrapping="Wrap" />
+                </StackPanel>
+                <ComboBox Grid.Column="1" MinWidth="200" VerticalAlignment="Center" DisplayMemberPath="Label"
+                          ItemsSource="{x:Bind ViewModel.SkipModes}" SelectedItem="{x:Bind ViewModel.RecapSkipMode, Mode=TwoWay}" />
+            </Grid>
+            <Grid Style="{StaticResource SettingCard}">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="Skip credits" FontWeight="SemiBold" />
+                    <TextBlock Text="Skipping credits can miss mid- and post-credits scenes." Style="{StaticResource VeyraMetaStyle}" TextWrapping="Wrap" />
+                </StackPanel>
+                <ComboBox Grid.Column="1" MinWidth="200" VerticalAlignment="Center" DisplayMemberPath="Label"
+                          ItemsSource="{x:Bind ViewModel.SkipModes}" SelectedItem="{x:Bind ViewModel.CreditsSkipMode, Mode=TwoWay}" />
             </Grid>
             <Grid Style="{StaticResource SettingCard}">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
