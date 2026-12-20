@@ -541,7 +541,7 @@ public sealed partial class PlayerWindow : Window
         var groups = new Dictionary<string, MenuFlyoutSubItem>();
         foreach (TrackOption option in ViewModel.SubtitleOptions)
         {
-            var item = TrackItem(option, "Subtitles", ViewModel.SelectSubtitleCommand);
+            var item = TrackItem(option, ViewModel.SelectSubtitleCommand);
             if (option.Group is null)
             {
                 menu.Items.Add(item);
@@ -588,17 +588,18 @@ public sealed partial class PlayerWindow : Window
         Show(menu, (FrameworkElement)sender);
     }
 
-    private static RadioMenuFlyoutItem TrackItem(TrackOption option, string group, System.Windows.Input.ICommand command)
+    private static ToggleMenuFlyoutItem TrackItem(TrackOption option, System.Windows.Input.ICommand command)
     {
-        var item = new RadioMenuFlyoutItem
-        {
-            Text = option.Detail is null ? option.Label : $"{option.Label}    {option.Detail}",
-            IsChecked = option.IsSelected,
-            GroupName = group,
-        };
+        var item = CheckItem(option.Detail is null ? option.Label : $"{option.Label}    {option.Detail}", option.IsSelected);
         item.Click += (_, _) => command.Execute(option);
         return item;
     }
+
+    // A ticked menu entry. Not RadioMenuFlyoutItem: with it the playing track showed no tick in
+    // hands-on testing (its groups are app-wide and checks set while building the menu didn't
+    // survive). Each menu is rebuilt on open, so a plain toggle item is enough.
+    private static ToggleMenuFlyoutItem CheckItem(string text, bool isChecked) =>
+        new() { Text = text, IsChecked = isChecked };
 
     private void OnAudioClick(object sender, RoutedEventArgs e)
     {
@@ -613,7 +614,7 @@ public sealed partial class PlayerWindow : Window
         var sub = new MenuFlyoutSubItem { Text = title };
         foreach ((string label, bool selected, Action apply) in items)
         {
-            var item = new RadioMenuFlyoutItem { Text = label, IsChecked = selected, GroupName = title };
+            var item = CheckItem(label, selected);
             item.Click += (_, _) => apply();
             sub.Items.Add(item);
         }
@@ -672,7 +673,7 @@ public sealed partial class PlayerWindow : Window
             var target = groups.Length > 1 ? (IList<MenuFlyoutItemBase>)sub.Items : menu.Items;
             foreach (TrackOption option in options)
             {
-                target.Add(TrackItem(option, title, command));
+                target.Add(TrackItem(option, command));
             }
 
             if (groups.Length > 1)
