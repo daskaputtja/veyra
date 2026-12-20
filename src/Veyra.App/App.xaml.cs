@@ -26,6 +26,21 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        try
+        {
+            Launch();
+        }
+#pragma warning disable CA1031 // Start-up failures must be reported, whatever they are.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            Program.Fatal(ex);
+        }
+    }
+
+    private static void Launch()
+    {
+        Diagnostics.Log($"Starting Veyra {AppInfo.Version} on Windows {Environment.OSVersion.Version}");
         var settings = new JsonSettingsStore(AppPaths.Data);
         var secrets = new DpapiSecretStore(AppPaths.Data);
         Device = new WindowsDeviceInfo();

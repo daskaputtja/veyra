@@ -16,6 +16,7 @@
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <SelfContained>true</SelfContained>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
     <!-- CA1001/CA2213: WinUI windows and pages own disposables for their whole lifetime. -->
     <NoWarn>$(NoWarn);CA1001;CA2213;CA1416</NoWarn>
   </PropertyGroup>
