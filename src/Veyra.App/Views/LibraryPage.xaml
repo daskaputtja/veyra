@@ -26,7 +26,7 @@
             </StackPanel>
             <ComboBox Grid.Column="1" VerticalAlignment="Center" MinWidth="170" PlaceholderText="Genre"
                       ItemsSource="{x:Bind ViewModel.Genres}" SelectedItem="{x:Bind ViewModel.Genre, Mode=TwoWay}"
-                      Visibility="{x:Bind app:Ui.Visible(HasGenres), Mode=OneWay}" />
+                      Visibility="{x:Bind app:Ui.Visible(HasGenres)}" />
             <ComboBox Grid.Column="2" VerticalAlignment="Center" MinWidth="170" DisplayMemberPath="Label"
                       ItemsSource="{x:Bind ViewModel.SortOptions}" SelectedItem="{x:Bind ViewModel.Sort, Mode=TwoWay}" />
             <Button Grid.Column="3" VerticalAlignment="Center" Width="40" Height="32" Padding="0"

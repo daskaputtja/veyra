@@ -11,7 +11,7 @@
                      HorizontalAlignment="Left" Width="720" IsSpellCheckEnabled="False"
                      Text="{x:Bind ViewModel.Query, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
 
-            <StackPanel Spacing="12" Visibility="{x:Bind app:Ui.Visible(HasPeople), Mode=OneWay}">
+            <StackPanel Spacing="12" Visibility="{x:Bind app:Ui.Visible(HasPeople)}">
                 <TextBlock Text="People" Style="{StaticResource VeyraSectionTitleStyle}" />
                 <ListView ItemsSource="{x:Bind ViewModel.People}" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnPersonClick"
                           ItemTemplate="{StaticResource PersonCardTemplate}" ItemContainerStyle="{StaticResource VeyraRowItemStyle}"

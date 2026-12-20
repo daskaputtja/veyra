@@ -18,14 +18,14 @@ jobs:
     name: Core, player engine and app type-check (Linux)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Silo contracts (subtitle conformance cases)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           repository: Silo-Server/silo-server
           path: silo-server
           sparse-checkout: contracts/playback
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
       - name: Install libmpv and ffmpeg
@@ -45,8 +45,8 @@ jobs:
     name: Windows app build
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
       - name: Fetch libmpv
@@ -72,7 +72,7 @@ jobs:
             if (-not (Test-Path "artifacts/Veyra/$f")) { throw "Missing $f in the published app." }
           }
           Get-ChildItem artifacts/Veyra | Measure-Object -Property Length -Sum | ForEach-Object { "Published size: {0:N0} MB" -f ($_.Sum / 1MB) }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: Veyra-win-x64-build${{ github.run_number }}
           path: artifacts/Veyra
