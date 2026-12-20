@@ -1,6 +1,8 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Input;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 
 namespace Veyra.App.Platform;
 
@@ -8,6 +10,9 @@ namespace Veyra.App.Platform;
 /// Wraps a horizontal row (a ListView with a horizontal panel) and adds previous/next arrows,
 /// so a row can be paged with a click instead of a horizontal mouse wheel. The arrows appear
 /// while the pointer is over the row, and only in a direction the row can still move.
+/// A vertical mouse wheel over the row scrolls the page, not the row: WinUI's ScrollViewer
+/// otherwise turns it into sideways scrolling and the page gets stuck under the pointer.
+/// Tilt wheels and touchpad or touch swipes still move the row.
 /// </summary>
 [TemplatePart(Name = PreviousPart, Type = typeof(Button))]
 [TemplatePart(Name = NextPart, Type = typeof(Button))]
@@ -88,10 +93,70 @@ public sealed partial class RowScroller : ContentControl
         }
 
         _scroller = scroller;
+        if (scroller.Content is UIElement inner)
+        {
+            // Below the row's ScrollViewer, so handling it here stops the row from taking the wheel.
+            inner.AddHandler(PointerWheelChangedEvent, new PointerEventHandler(OnRowWheel), handledEventsToo: true);
+        }
+
         scroller.ViewChanged += (_, _) => UpdateArrows();
         scroller.SizeChanged += (_, _) => UpdateArrows();
         scroller.RegisterPropertyChangedCallback(ScrollViewer.ScrollableWidthProperty, (_, _) => UpdateArrows());
         UpdateArrows();
+    }
+
+    private void OnRowWheel(object sender, PointerRoutedEventArgs e)
+    {
+        PointerPointProperties wheel = e.GetCurrentPoint(this).Properties;
+        e.Handled = true;
+
+        if (wheel.IsHorizontalMouseWheel || e.KeyModifiers.HasFlag(Windows.System.VirtualKeyModifiers.Shift))
+        {
+            // Tilt wheel or Shift+wheel moves the row itself.
+            if (_scroller is { } row)
+            {
+                int delta = wheel.IsHorizontalMouseWheel ? wheel.MouseWheelDelta : -wheel.MouseWheelDelta;
+                row.ChangeView(Math.Clamp(row.HorizontalOffset + delta, 0, row.ScrollableWidth), null, null, disableAnimation: false);
+            }
+
+            return;
+        }
+
+        if (FindPageScroller() is { } page)
+        {
+            PageWheel.Scroll(page, wheel.MouseWheelDelta);
+        }
+    }
+
+    private ScrollViewer? FindPageScroller()
+    {
+        if (_pageScroller is null)
+        {
+            for (DependencyObject? node = VisualTreeHelper.GetParent(this); node is not null; node = VisualTreeHelper.GetParent(node))
+            {
+                if (node is ScrollViewer sv && sv.VerticalScrollMode != ScrollMode.Disabled)
+                {
+                    _pageScroller = sv;
+                    break;
+                }
+            }
+        }
+
+        return _pageScroller;
+    }
+
+    private ScrollViewer? _pageScroller;
+
+    /// <summary>
+    /// While a mouse is over the row, the row's ScrollViewer takes no scroll input of its own, so it can never
+    /// steal the wheel from the page. Programmatic scrolling (arrows, tilt) still works. Touch and touchpads keep panning.
+    /// </summary>
+    private void SetMouseOver(bool mouseOver)
+    {
+        if (_scroller is { } row)
+        {
+            row.HorizontalScrollMode = mouseOver ? ScrollMode.Disabled : ScrollMode.Enabled;
+        }
     }
 
     private void OnContentLoaded(object sender, RoutedEventArgs e)
@@ -102,12 +167,14 @@ public sealed partial class RowScroller : ContentControl
 
     private void OnPointerEntered(object sender, PointerRoutedEventArgs e)
     {
+        SetMouseOver(e.Pointer.PointerDeviceType == PointerDeviceType.Mouse);
         _pointerOver = true;
         UpdateArrows();
     }
 
     private void OnPointerExited(object sender, PointerRoutedEventArgs e)
     {
+        SetMouseOver(false);
         _pointerOver = false;
         UpdateArrows();
     }
@@ -148,5 +215,33 @@ public sealed partial class RowScroller : ContentControl
         button.Opacity = show ? 1 : 0;
         button.IsHitTestVisible = show;
         button.IsTabStop = show;
+    }
+}
+
+/// <summary>Smooth wheel scrolling for a page, shared by every row on it so quick notches add up as the pointer crosses rows.</summary>
+internal static class PageWheel
+{
+    private static ScrollViewer? _page;
+    private static double? _target;
+
+    public static void Scroll(ScrollViewer page, int wheelDelta)
+    {
+        if (!ReferenceEquals(_page, page))
+        {
+            _page = page;
+            _target = null;
+            page.ViewChanged += (_, args) =>
+            {
+                if (!args.IsIntermediate && ReferenceEquals(_page, page))
+                {
+                    _target = null;
+                }
+            };
+        }
+
+        double from = _target ?? page.VerticalOffset;
+        double target = Math.Clamp(from - wheelDelta, 0, page.ScrollableHeight);
+        _target = target;
+        page.ChangeView(null, target, null, disableAnimation: false);
     }
 }
