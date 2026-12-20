@@ -26,6 +26,7 @@
     <PackageReference Include="Microsoft.WindowsAppSDK" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" />
     <PackageReference Include="WinUIEx" />
+    <PackageReference Include="Velopack" />
     <PackageReference Include="SkiaSharp.NativeAssets.Win32" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" />
   </ItemGroup>
@@ -34,6 +35,11 @@
   </ItemGroup>
   <ItemGroup Condition="'$(VeyraBuild)' != ''">
     <AssemblyMetadata Include="VeyraBuild" Value="$(VeyraBuild)" />
+  </ItemGroup>
+  <!-- Release builds get the update feed and its read-only token from CI secrets; never committed. -->
+  <ItemGroup Condition="'$(VeyraUpdateRepo)' != ''">
+    <AssemblyMetadata Include="VeyraUpdateRepo" Value="$(VeyraUpdateRepo)" />
+    <AssemblyMetadata Include="VeyraUpdateToken" Value="$(VeyraUpdateToken)" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="Assets\**" CopyToOutputDirectory="PreserveNewest" />

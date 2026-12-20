@@ -34,7 +34,17 @@ public sealed partial class MainWindow : Window, INavigator
         AppWindow.Closing += (_, _) => SaveBounds();
         Session.SignedOut += (_, _) => UiThread.Post(ShowOnboarding);
         Session.ProfileLocked += (_, _) => UiThread.Post(ShowOnboarding);
+        App.Updates.Changed += (_, _) => UiThread.Post(() =>
+        {
+            if (App.Updates.State == UpdateState.ReadyToRestart)
+            {
+                UpdateBar.Message = $"Veyra {App.Updates.PendingVersion} has downloaded. Restart Veyra to install it.";
+                UpdateBar.IsOpen = true;
+            }
+        });
     }
+
+    private void OnRestartToUpdate(object sender, RoutedEventArgs e) => App.Updates.RestartToUpdate();
 
     public UiDispatcher UiThread { get; }
 

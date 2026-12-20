@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Veyra.App.Platform;
 using Veyra.Presentation.Services;
 using Veyra.Presentation.ViewModels;
 
@@ -19,7 +20,37 @@ public sealed partial class SettingsPage : Page
             }
         };
         UpdatePreview();
+        AutoUpdateSwitch.IsOn = App.Session.Preferences.AutoUpdate;
+        App.Updates.Changed += OnUpdatesChanged;
+        Unloaded += (_, _) => App.Updates.Changed -= OnUpdatesChanged;
+        ShowUpdateState();
     }
+
+    private void OnUpdatesChanged(object? sender, EventArgs e) => DispatcherQueue.TryEnqueue(ShowUpdateState);
+
+    private void ShowUpdateState()
+    {
+        Updates updates = App.Updates;
+        UpdateStatus.Text = updates.State switch
+        {
+            UpdateState.NotInstalled => "Updates work in the installed version of Veyra (VeyraSetup.exe), not a copied folder.",
+            UpdateState.Checking => "Checking for updates…",
+            UpdateState.Downloading => "Downloading the new version…",
+            UpdateState.UpToDate => "You have the latest version.",
+            UpdateState.ReadyToRestart => $"Veyra {updates.PendingVersion} is ready to install.",
+            UpdateState.Failed => "Couldn't check for updates: " + updates.LastError,
+            _ => "Veyra checks for updates in the background.",
+        };
+        CheckUpdatesButton.IsEnabled = updates.State is UpdateState.Idle or UpdateState.UpToDate or UpdateState.Failed;
+        RestartButton.Visibility = updates.State == UpdateState.ReadyToRestart ? Microsoft.UI.Xaml.Visibility.Visible : Microsoft.UI.Xaml.Visibility.Collapsed;
+    }
+
+    private async void OnCheckUpdates(object sender, Microsoft.UI.Xaml.RoutedEventArgs e) => await App.Updates.CheckAsync();
+
+    private void OnRestartToUpdate(object sender, Microsoft.UI.Xaml.RoutedEventArgs e) => App.Updates.RestartToUpdate();
+
+    private void OnAutoUpdateToggled(object sender, Microsoft.UI.Xaml.RoutedEventArgs e) =>
+        App.Session.SavePreferences(App.Session.Preferences with { AutoUpdate = AutoUpdateSwitch.IsOn });
 
     public SettingsViewModel ViewModel { get; }
 

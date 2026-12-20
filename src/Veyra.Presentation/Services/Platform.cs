@@ -106,4 +106,7 @@ public sealed record LocalPreferences
     public bool StartPlayerFullScreen { get; init; }
 
     public SubtitleStyle Subtitles { get; init; } = new();
+
+    /// <summary>Check for and download updates in the background.</summary>
+    public bool AutoUpdate { get; init; } = true;
 }

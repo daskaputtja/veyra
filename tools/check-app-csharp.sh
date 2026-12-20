@@ -27,6 +27,7 @@ cat > "$work/AppCheck.csproj" <<PROJ
     <PackageReference Include="Microsoft.WindowsAppSDK" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" />
     <PackageReference Include="WinUIEx" />
+    <PackageReference Include="Velopack" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" />
     <ProjectReference Include="$here/src/Veyra.Presentation/Veyra.Presentation.csproj" />
   </ItemGroup>

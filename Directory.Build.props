@@ -7,7 +7,7 @@
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <Company>Veyra</Company>
     <Product>Veyra</Product>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Deterministic>true</Deterministic>
     <!-- CA2007: app code, not a library; CA1848: LoggerMessage delegates are overkill here;
          CA1515: public types are the cross-project contract; CA1056/CA1054: wire URLs stay strings where the server sends strings. -->

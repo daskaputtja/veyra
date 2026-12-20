@@ -14,6 +14,8 @@ public static partial class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        // Velopack's install, update and uninstall hooks must run before anything else.
+        Velopack.VelopackApp.Build().Run();
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Fatal(e.ExceptionObject as Exception);
         TaskScheduler.UnobservedTaskException += (_, e) =>
         {

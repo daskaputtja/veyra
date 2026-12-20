@@ -33,10 +33,18 @@ plan against Silo's Apple and Android apps.
 | Skip intro/credits, Up Next with countdown, trickplay previews, chapters | Implemented, unit tested |
 | Windows UI (WinUI 3) | Built by CI on Windows; needs hands-on testing |
 
-## Download
+## Install
 
-Every push builds a self-contained Windows x64 app in GitHub Actions (**Actions → CI → Veyra-win-x64-…**).
-Unzip it anywhere and run `Veyra.exe`. No installer or runtime is required.
+Download **VeyraSetup.exe** from the latest [release](../../releases). It installs for your Windows user
+(no administrator prompt), adds Veyra to the Start menu and keeps itself up to date: new versions
+download in the background and install when you restart Veyra (Settings → Updates).
+
+To publish a release, push a version tag (`git tag v0.3.0 && git push origin v0.3.0`). The Release
+workflow builds, smoke-tests and packages Veyra with [Velopack](https://velopack.io). It needs the
+repository secret `VEYRA_UPDATE_TOKEN`: a fine-grained token with read-only *Contents* access to this
+repository only, which installed copies use to read releases.
+
+Every push also builds a portable zip in **Actions → CI** for testing.
 
 ## Building
 

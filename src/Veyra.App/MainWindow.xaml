@@ -41,5 +41,13 @@
         </Grid>
 
         <Frame x:Name="RootFrame" Grid.Row="1" />
+
+        <!-- Update ready -->
+        <InfoBar x:Name="UpdateBar" Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,24,24" MaxWidth="460"
+                 Severity="Informational" IsOpen="False" Title="Update ready" IsClosable="True">
+            <InfoBar.ActionButton>
+                <Button Content="Restart to update" Click="OnRestartToUpdate" />
+            </InfoBar.ActionButton>
+        </InfoBar>
     </Grid>
 </Window>

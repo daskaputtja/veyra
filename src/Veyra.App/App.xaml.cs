@@ -24,6 +24,10 @@ public partial class App : Application
 
     public static MainWindow MainWindow { get; private set; } = null!;
 
+    public static Updates Updates { get; } = new();
+
+    private static readonly DispatcherTimer UpdateTimer = new() { Interval = TimeSpan.FromHours(6) };
+
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         try
@@ -55,6 +59,19 @@ public partial class App : Application
         // Pages read App.MainWindow, so the first page opens only once it is assigned.
         MainWindow.ShowOnboarding();
         MainWindow.Activate();
+        if (Session.Preferences.AutoUpdate && Updates.State != UpdateState.NotInstalled)
+        {
+            // A quiet check shortly after start, then every few hours while Veyra stays open.
+            var first = new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
+            first.Tick += (_, _) =>
+            {
+                first.Stop();
+                _ = Updates.CheckAsync();
+            };
+            first.Start();
+            UpdateTimer.Tick += (_, _) => _ = Updates.CheckAsync();
+            UpdateTimer.Start();
+        }
     }
 
     private sealed record DeviceRecord(string DeviceId);

@@ -1,0 +1,75 @@
+name: Release
+
+# Push a version tag (e.g. v0.2.0) to build VeyraSetup.exe and publish it, with update packages,
+# to this repository's Releases. Installed copies of Veyra update themselves from there.
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Version from tag
+        id: version
+        shell: pwsh
+        run: |
+          $v = "${{ github.ref_name }}".TrimStart('v')
+          if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "Tag must look like v1.2.3, got ${{ github.ref_name }}" }
+          "value=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Require the update token
+        shell: pwsh
+        env:
+          UPDATE_TOKEN: ${{ secrets.VEYRA_UPDATE_TOKEN }}
+        run: |
+          if (-not $env:UPDATE_TOKEN) { throw "Add the VEYRA_UPDATE_TOKEN secret (read-only token for this repo) before releasing; without it installed copies can't update." }
+
+      - name: Fetch libmpv
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/fetch-libmpv.ps1
+
+      - name: Publish Veyra
+        shell: pwsh
+        env:
+          UPDATE_TOKEN: ${{ secrets.VEYRA_UPDATE_TOKEN }}
+        run: >
+          dotnet publish src/Veyra.App/Veyra.App.csproj -c Release -r win-x64 -p:Platform=x64
+          -p:Version=${{ steps.version.outputs.value }} -p:VeyraBuild=${{ github.run_number }}
+          -p:VeyraUpdateRepo=https://github.com/${{ github.repository }} -p:VeyraUpdateToken=$env:UPDATE_TOKEN
+          -o artifacts/Veyra
+
+      - name: Launch smoke test
+        shell: pwsh
+        run: ./scripts/smoke-test.ps1 -AppDir artifacts/Veyra -OutDir artifacts/smoke
+
+      - name: Package with Velopack
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dotnet tool install -g vpk --version 1.2.161
+          # Earlier releases let Velopack build small delta updates; the first release has none.
+          vpk download github --repoUrl https://github.com/${{ github.repository }} --token $env:GH_TOKEN
+          if ($LASTEXITCODE -ne 0) { Write-Host "No earlier release to diff against."; $global:LASTEXITCODE = 0 }
+          vpk pack --packId Veyra --packVersion ${{ steps.version.outputs.value }} --packDir artifacts/Veyra --mainExe Veyra.exe `
+            --packTitle Veyra --packAuthors Veyra --icon src/Veyra.App/Assets/Veyra.ico
+
+      - name: Publish the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          vpk upload github --repoUrl https://github.com/${{ github.repository }} --token $env:GH_TOKEN
+          --publish --tag ${{ github.ref_name }} --releaseName "Veyra ${{ steps.version.outputs.value }}"

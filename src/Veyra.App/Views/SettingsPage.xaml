@@ -154,6 +154,29 @@
                 <Button Grid.Column="1" Content="Change server" Command="{x:Bind ViewModel.ChangeServerCommand}" />
             </Grid>
 
+            <TextBlock Text="UPDATES" Style="{StaticResource VeyraCaptionCapsStyle}" Margin="0,22,0,6" />
+            <Grid Style="{StaticResource SettingCard}">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center" Spacing="2">
+                    <TextBlock FontWeight="SemiBold">
+                        <Run Text="Veyra " /><Run Text="{x:Bind ViewModel.AppVersion}" />
+                    </TextBlock>
+                    <TextBlock x:Name="UpdateStatus" Style="{StaticResource VeyraMetaStyle}" TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button x:Name="CheckUpdatesButton" Content="Check for updates" Click="OnCheckUpdates" />
+                    <Button x:Name="RestartButton" Content="Restart to update" Style="{StaticResource AccentButtonStyle}" Click="OnRestartToUpdate" Visibility="Collapsed" />
+                </StackPanel>
+            </Grid>
+            <Grid Style="{StaticResource SettingCard}">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="Update automatically" FontWeight="SemiBold" />
+                    <TextBlock Text="Download new versions in the background and offer to restart when one is ready." Style="{StaticResource VeyraMetaStyle}" />
+                </StackPanel>
+                <ToggleSwitch x:Name="AutoUpdateSwitch" Grid.Column="1" OnContent="" OffContent="" MinWidth="0" Toggled="OnAutoUpdateToggled" />
+            </Grid>
+
             <TextBlock Text="ABOUT" Style="{StaticResource VeyraCaptionCapsStyle}" Margin="0,22,0,6" />
             <Grid Style="{StaticResource SettingCard}">
                 <StackPanel VerticalAlignment="Center" Spacing="2">
