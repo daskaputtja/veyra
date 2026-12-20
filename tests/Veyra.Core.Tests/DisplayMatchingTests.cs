@@ -55,11 +55,42 @@ public sealed class DisplayMatchingTests
     }
 
     [Fact]
-    public void FilmNeverLandsOnTwentyFourWhenItIsTwentyThreeNineSevenSix()
+    public void ExactNtscRateBeatsTheNearbyWholeRate()
     {
-        DisplayMode[] onlyInteger = [new(3840, 2160, 60), new(3840, 2160, 24), new(3840, 2160, 120)];
+        // TvModes offers both 24 and 23.976: film must land on 23.976.
+        Assert.Equal(24 / 1.001, RefreshRateMatcher.Choose(RefreshRateMatching.ExactRate, 23.976, Desktop60, TvModes)!.RefreshHz, 3);
+        Assert.Equal(120 / 1.001, RefreshRateMatcher.Choose(RefreshRateMatching.HighestMultiple, 23.976, Desktop60, TvModes)!.RefreshHz, 3);
+    }
 
-        Assert.Null(RefreshRateMatcher.Choose(RefreshRateMatching.ExactRate, 23.976, Desktop60, onlyInteger));
+    /// <summary>A 180 Hz PC monitor: whole-number rates only, none an exact multiple of 23.976 (real report, 0.2.6).</summary>
+    private static readonly DisplayMode[] Monitor180 =
+    [
+        new(3840, 2160, 60), new(3840, 2160, 60 / 1.001), new(3840, 2160, 120), new(3840, 2160, 144),
+        new(3840, 2160, 165), new(3840, 2160, 180),
+    ];
+
+    [Fact]
+    public void MonitorWithoutNtscRatesFallsBackToANearMultipleInsteadOfStayingAt180()
+    {
+        var at180 = new DisplayMode(3840, 2160, 180);
+
+        Assert.Equal(144, RefreshRateMatcher.Choose(RefreshRateMatching.HighestMultiple, 23.976, at180, Monitor180)!.RefreshHz);
+        Assert.Equal(120, RefreshRateMatcher.Choose(RefreshRateMatching.ExactRate, 23.976, at180, Monitor180)!.RefreshHz);
+    }
+
+    [Fact]
+    public void ANearMultipleAlreadyInUseIsLeftAloneWhenNothingExactExists()
+    {
+        Assert.Null(RefreshRateMatcher.Choose(RefreshRateMatching.HighestMultiple, 23.976, new DisplayMode(3840, 2160, 144), Monitor180));
+        Assert.Null(RefreshRateMatcher.Choose(RefreshRateMatching.ExactRate, 23.976, new DisplayMode(3840, 2160, 120), Monitor180));
+    }
+
+    [Fact]
+    public void NothingNearEnoughStillChangesNothing()
+    {
+        DisplayMode[] odd = [new(3840, 2160, 165), new(3840, 2160, 180)];
+
+        Assert.Null(RefreshRateMatcher.Choose(RefreshRateMatching.HighestMultiple, 23.976, new DisplayMode(3840, 2160, 180), odd));
     }
 
     [Theory]
