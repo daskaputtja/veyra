@@ -39,6 +39,8 @@ public sealed partial class MainWindow : Window, INavigator
             _closed = true;
             _player?.Close();
             _player = null;
+            _taskbar?.Dispose();
+            _taskbar = null;
         };
         Session.SignedOut += (_, _) => UiThread.Post(ShowOnboarding);
         Session.ProfileLocked += (_, _) => UiThread.Post(ShowOnboarding);
@@ -115,6 +117,23 @@ public sealed partial class MainWindow : Window, INavigator
     public void RefreshStatus() => _ = Shell?.ViewModel.RefreshStatusAsync();
 
     private bool _closed;
+    private TaskbarButtons? _taskbar;
+    private bool _taskbarTried;
+
+    /// <summary>Play/Pause and Next in this window's taskbar thumbnail, set up with the first player (null if unavailable).</summary>
+    internal TaskbarButtons? Taskbar
+    {
+        get
+        {
+            if (!_taskbarTried && !_closed)
+            {
+                _taskbarTried = true;
+                _taskbar = TaskbarButtons.TryCreate(Handle);
+            }
+
+            return _taskbar;
+        }
+    }
 
     private void OpenPlayer(PlayerRoute route)
     {
