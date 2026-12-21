@@ -20,7 +20,7 @@ against Silo's Apple and Android apps.
 | Playback: direct play / remux / transcode, resume, progress, stop | Working, tested end to end with libmpv |
 | Audio and subtitle switching, quality, seek re-anchoring, failure recovery | Working, tested end to end |
 | Skip intro/credits, Up Next with countdown, trickplay previews, chapters | Implemented, unit tested |
-| Windows UI (WinUI 3) | Built by CI on Windows; needs hands-on testing |
+| Windows UI (WinUI 3) | Mostly tested hands-on on Windows; Up Next, Skip intro and closing the player mid-film still to test |
 
 ## Milestone 1: core watch loop (in progress)
 
@@ -35,10 +35,10 @@ against Silo's Apple and Android apps.
 - [x] Skip intro/credits/recap; Up Next with countdown and "still watching" limit; trickplay; chapters
 - [x] Player shortcuts (Space/K, J/L, arrows, F, M, I, S, N, 0–9, media keys)
 - [x] Display matching: refresh rate to the video's frame rate and Windows HDR on for HDR videos (both opt-in)
-- [ ] Hands-on validation of the WinUI app on Windows (layout, player window layering, HDR, display matching)
+- [ ] Hands-on validation of the WinUI app on Windows (mostly done; still to test: Up Next, Skip intro, closing the player mid-film)
 - [ ] Realtime home refresh over the events WebSocket
-- [ ] System media controls (SMTC) and taskbar thumbnail buttons
-- [ ] Choose a licence
+- [x] System media controls (media keys, Windows media overlay with title, artwork and timeline) and taskbar thumbnail Play/Pause and Next buttons
+- [x] Licence: GPL-3.0-or-later
 
 ## Milestone 2: everyday comfort
 
@@ -50,7 +50,7 @@ against Silo's Apple and Android apps.
 - Shuffle (library, series, season, collection)
 - Per-profile playback settings synced with the server's settings API
 - Multiple saved servers and accounts
-- Installer (MSIX or Inno Setup) and auto-update
+- Installer and auto-update: done early (Velopack: VeyraSetup.exe, updates download in the background from GitHub Releases)
 
 ## Milestone 3: beyond video
 

@@ -94,6 +94,7 @@ public sealed partial class PlayerWindow : Window
         Activated += (_, _) => SyncVideo();
         Closed += OnClosed;
         _media = CreateMediaControls();
+        owner.Taskbar?.Attach(ViewModel);
 
         ViewModel.CloseRequested += (_, _) => Close();
         ViewModel.PropertyChanged += (_, e) =>
@@ -247,6 +248,7 @@ public sealed partial class PlayerWindow : Window
         // surface later cannot make Windows tear this (already closing) WinUI window down a second time.
         _video.Release();
         _media?.Dispose();
+        _owner.Taskbar?.Detach(ViewModel);
         try
         {
             await ViewModel.DisposeAsync();
