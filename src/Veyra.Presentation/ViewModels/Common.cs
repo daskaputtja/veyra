@@ -214,6 +214,11 @@ public sealed partial class MediaCard : ObservableObject
 
     public bool HasImage => Image is not null;
 
+    /// <summary>What the card shows, for telling whether a re-read changed it.</summary>
+    public string Signature => string.Join('|', ContentId, Title, Subtitle, Line2, Line3, Image, Logo,
+        Progress.ToString("F3", System.Globalization.CultureInfo.InvariantCulture), IsPlayed, UnplayedCount,
+        string.Join(',', QualityBadges), string.Join(',', FeatureBadges));
+
     public string AccessibleName => string.IsNullOrEmpty(Subtitle) ? Title : $"{Title}, {Subtitle}";
 }
 
@@ -231,6 +236,9 @@ public sealed class MediaRow(string id, string title, IReadOnlyList<MediaCard> c
     public bool HasMore { get; } = hasMore;
 
     public string? LibraryId { get; } = libraryId;
+
+    /// <summary>What the row shows, for telling whether a re-read changed it.</summary>
+    public string Signature => string.Join('\n', Cards.Select(c => c.Signature).Prepend($"{Title}|{IsLandscape}|{HasMore}|{LibraryId}"));
 
     public static MediaRow From(RecommendationRow row, AppSession session)
     {

@@ -77,6 +77,7 @@ public sealed class ContractTests
         { nameof(HistoryCard), "HistoryCard" },
         { nameof(HistoryWatch), "HistoryWatch" },
         { nameof(HistoryCollection), "HistoryCollection" },
+        { nameof(Veyra.Core.Realtime.EventsSocketTicket), "EventsSocketTicket" },
     };
 
     [Theory]

@@ -53,6 +53,9 @@ public sealed class AppSession : IDisposable
 
     public LocalPreferences Preferences { get; private set; }
 
+    /// <summary>Live updates for the signed-in profile (Home refreshes itself from these).</summary>
+    public LiveUpdates Live { get; } = new();
+
     public bool HasServer => _client is not null;
 
     /// <summary>Raised when the server ends the account session (refresh refused).</summary>
@@ -182,6 +185,7 @@ public sealed class AppSession : IDisposable
     /// <summary>Leaves the profile but keeps the account signed in.</summary>
     public void LeaveProfile()
     {
+        Live.Stop();
         Profile = null;
         Libraries = [];
         if (_client is not null)
@@ -224,13 +228,20 @@ public sealed class AppSession : IDisposable
     /// <summary>The URI an image field resolves to, or null.</summary>
     public Uri? Image(string? url) => _client?.ResolveUrl(url);
 
-    public void Dispose() => Unbind();
+    public void Dispose()
+    {
+        Unbind();
+        Live.Dispose();
+    }
 
     private async Task EnterProfileAsync(Profile profile, CancellationToken cancellationToken)
     {
         Profile = profile;
         SaveServer(Server! with { LastProfileId = profile.Id });
         await RefreshLibrariesAsync(cancellationToken).ConfigureAwait(false);
+
+        // The socket ticket is minted with the profile proof selected above, so events are this profile's.
+        Live.Start(Client);
     }
 
     private void Bind(SavedServer server)
@@ -249,6 +260,7 @@ public sealed class AppSession : IDisposable
 
     private void Unbind()
     {
+        Live.Stop();
         if (_client is null)
         {
             return;
@@ -276,6 +288,7 @@ public sealed class AppSession : IDisposable
 
     private void OnSessionEnded(object? sender, EventArgs e)
     {
+        Live.Stop();
         Account = null;
         Profile = null;
         SignedOut?.Invoke(this, EventArgs.Empty);
@@ -283,6 +296,7 @@ public sealed class AppSession : IDisposable
 
     private void OnProfileProofRejected(object? sender, EventArgs e)
     {
+        Live.Stop();
         if (Server is { } server && Profile is { } profile)
         {
             _secrets.Write(ProfileTokenKey(server.ServerId, profile.Id), null);

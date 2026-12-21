@@ -111,6 +111,9 @@ public sealed partial class ShellViewModel(AppSession session, INavigator naviga
 public sealed partial class HomeViewModel(AppSession session, INavigator navigator) : ViewModelBase
 {
     private string? _libraryId;
+    private long _loadedVersion = -1;
+    private Task? _quietRefresh;
+    private bool _quietAgain;
 
     public ObservableCollection<MediaCard> Hero { get; } = [];
 
@@ -122,38 +125,86 @@ public sealed partial class HomeViewModel(AppSession session, INavigator navigat
     [ObservableProperty]
     public partial bool IsEmpty { get; set; }
 
+    /// <summary>The server reported a change since the rows were last read.</summary>
+    public bool IsStale => _loadedVersion != session.Live.HomeVersion;
+
     public Task LoadAsync(string? libraryId = null)
     {
         _libraryId = libraryId;
         return RefreshAsync();
     }
 
+    /// <summary>
+    /// Re-reads Home without the busy ring or an error banner, keeping what's on screen when it fails, and changes only
+    /// the rows that differ, so a live update doesn't flash the page. Calls while one runs fold into one more read.
+    /// </summary>
+    public Task RefreshQuietlyAsync()
+    {
+        if (_quietRefresh is { IsCompleted: false })
+        {
+            _quietAgain = true;
+            return _quietRefresh;
+        }
+
+        _quietRefresh = QuietLoopAsync();
+        return _quietRefresh;
+    }
+
+    private async Task QuietLoopAsync()
+    {
+        do
+        {
+            _quietAgain = false;
+            long version = session.Live.HomeVersion;
+            try
+            {
+                Apply(await ReadAsync().ConfigureAwait(true), version);
+            }
+            catch (Exception ex) when (ex is SiloApiException or HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+            {
+                // Keep the rows on screen; the next change or visit tries again.
+            }
+        }
+        while (_quietAgain);
+    }
+
     [RelayCommand]
     private async Task RefreshAsync()
     {
-        await RunAsync(async () =>
+        long version = session.Live.HomeVersion;
+        HomeScreen? screen = null;
+        if (await RunAsync(async () => screen = await ReadAsync()))
         {
-            HomeScreen screen = _libraryId is null
-                ? await session.Catalog.GetHomeAsync()
-                : await session.Catalog.GetLibraryHomeAsync(_libraryId);
+            Apply(screen!, version);
+        }
+    }
+
+    private Task<HomeScreen> ReadAsync() => _libraryId is null
+        ? session.Catalog.GetHomeAsync()
+        : session.Catalog.GetLibraryHomeAsync(_libraryId);
+
+    private void Apply(HomeScreen screen, long version)
+    {
+        _loadedVersion = version;
+        IEnumerable<CatalogItem> heroItems = screen.Hero?.Items
+            ?? screen.Rows.FirstOrDefault(r => r.SectionType.StartsWith("recently_added", StringComparison.Ordinal))?.Items
+            ?? [];
+        List<MediaCard> hero = heroItems.Take(8).Select(item => new MediaCard(item, session, landscape: true)).ToList();
+        if (!hero.Select(c => c.Signature).SequenceEqual(Hero.Select(c => c.Signature)))
+        {
+            string? featuredId = Featured?.ContentId;
             Hero.Clear();
-            IEnumerable<CatalogItem> heroItems = screen.Hero?.Items
-                ?? screen.Rows.FirstOrDefault(r => r.SectionType.StartsWith("recently_added", StringComparison.Ordinal))?.Items
-                ?? [];
-            foreach (CatalogItem item in heroItems.Take(8))
+            foreach (MediaCard card in hero)
             {
-                Hero.Add(new MediaCard(item, session, landscape: true));
+                Hero.Add(card);
             }
 
-            Featured = Hero.FirstOrDefault();
-            Rows.Clear();
-            foreach (Section section in screen.Rows)
-            {
-                Rows.Add(MediaRow.From(section, session));
-            }
+            // Stay on the title being shown when it is still featured.
+            Featured = Hero.FirstOrDefault(c => c.ContentId == featuredId) ?? Hero.FirstOrDefault();
+        }
 
-            IsEmpty = Rows.Count == 0 && Hero.Count == 0;
-        });
+        Reconcile.ById(Rows, screen.Rows.Select(section => MediaRow.From(section, session)).ToList(), r => r.Id, r => r.Signature);
+        IsEmpty = Rows.Count == 0 && Hero.Count == 0;
     }
 
     [RelayCommand]

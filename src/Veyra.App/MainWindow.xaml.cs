@@ -105,6 +105,9 @@ public sealed partial class MainWindow : Window, INavigator
 
     public void GoBack() => Shell?.GoBack();
 
+    /// <summary>Whether the player covers the app.</summary>
+    public bool IsPlayerOpen => _player is not null;
+
     /// <summary>Re-reads the page in view (after a card action changed its data).</summary>
     public void RefreshCurrentPage() => Shell?.RefreshCurrent();
 

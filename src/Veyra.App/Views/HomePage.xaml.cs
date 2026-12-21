@@ -27,19 +27,34 @@ public sealed partial class HomePage : Page, IRefreshable
     protected override async void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
-        if (ViewModel.Rows.Count == 0 || e.NavigationMode == NavigationMode.Back)
+        App.Session.Live.HomeChanged += OnHomeChanged;
+        _heroTimer.Start();
+        if (ViewModel.Rows.Count == 0 && ViewModel.Hero.Count == 0)
         {
             await ViewModel.LoadAsync();
         }
-
-        _heroTimer.Start();
+        else if (e.NavigationMode == NavigationMode.Back || ViewModel.IsStale)
+        {
+            // Something changed while another page was showing: catch up without blanking the page.
+            await ViewModel.RefreshQuietlyAsync();
+        }
     }
 
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
         base.OnNavigatedFrom(e);
+        App.Session.Live.HomeChanged -= OnHomeChanged;
         _heroTimer.Stop();
     }
+
+    /// <summary>The server's data behind Home changed (background thread). Skipped under the player, which re-reads on close.</summary>
+    private void OnHomeChanged(object? sender, EventArgs e) => DispatcherQueue.TryEnqueue(() =>
+    {
+        if (!App.MainWindow.IsPlayerOpen)
+        {
+            _ = ViewModel.RefreshQuietlyAsync();
+        }
+    });
 
     public void Refresh() => ViewModel.RefreshCommand.Execute(null);
 
