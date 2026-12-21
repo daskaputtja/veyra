@@ -44,7 +44,7 @@ public sealed class RealtimeTests
     [InlineData("jobs", "job.completed", "{}", -1)]
     public void HomeRefreshDelays(string channel, string name, string data, int expectedMs)
     {
-        TimeSpan? delay = HomeRefreshRules.DelayFor(new RealtimeEvent(channel, name, JsonDocument.Parse(data).RootElement.Clone()));
+        TimeSpan? delay = HomeRefreshRules.DelayFor(new RealtimeEvent(channel, name, JsonElement.Parse(data)));
 
         Assert.Equal(expectedMs < 0 ? null : TimeSpan.FromMilliseconds(expectedMs), delay);
     }
