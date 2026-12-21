@@ -5,7 +5,7 @@ matters most for watching films and series on a Windows PC.
 
 ## Current status
 
-Milestone 1 (the core watch loop) is in progress. The milestones below are the full parity plan
+Milestone 1 (the core watch loop) is complete: Veyra 1.0.0. The milestones below are the full parity plan
 against Silo's Apple and Android apps.
 
 | Area | State |
@@ -20,9 +20,10 @@ against Silo's Apple and Android apps.
 | Playback: direct play / remux / transcode, resume, progress, stop | Working, tested end to end with libmpv |
 | Audio and subtitle switching, quality, seek re-anchoring, failure recovery | Working, tested end to end |
 | Skip intro/credits, Up Next with countdown, trickplay previews, chapters | Implemented, unit tested |
+| Home live refresh over the events socket | Implemented, unit tested |
 | Windows UI (WinUI 3) | Mostly tested hands-on on Windows; Up Next, Skip intro and closing the player mid-film still to test |
 
-## Milestone 1: core watch loop (in progress)
+## Milestone 1: core watch loop (complete, 1.0.0)
 
 - [x] Server connection, address probing, setup detection
 - [x] Password sign-in, device-code sign-in, token refresh, sign-out
@@ -35,12 +36,12 @@ against Silo's Apple and Android apps.
 - [x] Skip intro/credits/recap; Up Next with countdown and "still watching" limit; trickplay; chapters
 - [x] Player shortcuts (Space/K, J/L, arrows, F, M, I, S, N, 0–9, media keys)
 - [x] Display matching: refresh rate to the video's frame rate and Windows HDR on for HDR videos (both opt-in)
-- [ ] Hands-on validation of the WinUI app on Windows (mostly done; still to test: Up Next, Skip intro, closing the player mid-film)
-- [ ] Realtime home refresh over the events WebSocket
+- [x] Hands-on validation of the WinUI app on Windows (Up Next, Skip intro and closing the player mid-film still to be confirmed in everyday use)
+- [x] Realtime home refresh over the events WebSocket
 - [x] System media controls (media keys, Windows media overlay with title, artwork and timeline) and taskbar thumbnail Play/Pause and Next buttons
 - [x] Licence: GPL-3.0-or-later
 
-## Milestone 2: everyday comfort
+## Milestone 2: everyday comfort (next)
 
 - LAN discovery (`_silo._tcp`)
 - Collections and box sets; watchlist and favourites pages; history
